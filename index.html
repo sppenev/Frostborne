@@ -237,6 +237,19 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .role-sel:focus{border-color:var(--accent)}
 .role-sel option{background:#0b1324;color:#dfe9fb}
 .prow.flash{animation:dupflash 1.6s ease}
+/* „Кой сте вие в клана?“ */
+.who-q{width:100%;margin:6px 0 10px;text-align:left}
+.who-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:min(52vh,460px);overflow:auto;padding:2px}
+.who-p{display:flex;align-items:center;gap:10px;padding:9px 10px;background:rgba(0,0,0,.3);border:1px solid var(--line2);border-radius:10px;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-align:left;transition:.15s}
+.who-p:hover:not(:disabled){border-color:var(--accent);background:rgba(108,200,255,.1)}
+.who-p.on{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.who-p:disabled{opacity:.4;cursor:not-allowed}
+.who-p .av{width:30px;height:28px;font-size:11px;flex:none}
+.who-p span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-p em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.warn-s{color:#ffa53d;font-size:12px;font-weight:600}
+.link-sel{width:190px}
+@media (max-width:600px){.link-sel{width:130px}}
 @keyframes dupflash{0%,40%{background:rgba(255,107,136,.22);box-shadow:inset 3px 0 0 var(--bad)}100%{background:transparent;box-shadow:none}}
 .sec-h{display:flex;align-items:center;gap:10px;margin:22px 0 6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -999,12 +1012,16 @@ const store={
 let sync='ok';
 const SYNC_TXT={ok:'Всичко е записано',saving:'Записва…',error:'Няма връзка · опитва пак',auth:'Влез отново, за да запише',demo:'Демо · нищо не се пази'};
 const canEdit=()=>me&&(me.role==='advisor'||me.role==='super');
+/* името на влезлия: игровият ник, ако е избрал кой е в клана */
+const myName=()=>{const p=me&&me.pid&&data?byId(me.pid):null;return p?p.name:(me?me.name:'');};
 
 function renderAcct(){
   if(!me){$('#acct').innerHTML=`<button class="login" id="loginBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Вход за съветници</span></button>`;return;}
-  const pic=me.picture?`<img src="${esc(me.picture)}" alt="" referrerpolicy="no-referrer">`:`<span class="av" style="background:#7fd8ff">${esc(initials(me.name))}</span>`;
-  $('#acct').innerHTML=`<button class="chip" id="chip" data-s="${sync}">${pic}<span class="txt"><span class="nm">${esc(me.name)}</span><span class="st">${SYNC_TXT[sync]}</span></span></button>
-    <div class="menu" id="acctMenu"><div class="m-h"><b>${esc(me.name)}</b>${esc(me.email)}<br><span class="role">${me.role==='super'?'Суперадмин':'Съветник'}</span></div><button id="logoutBtn">Изход</button></div>`;
+  const mp=me.pid&&data?byId(me.pid):null, shown=mp?mp.name:me.name;
+  const pic=me.picture?`<img src="${esc(me.picture)}" alt="" referrerpolicy="no-referrer">`:`<span class="av" style="background:#7fd8ff">${esc(initials(shown))}</span>`;
+  $('#acct').innerHTML=`<button class="chip" id="chip" data-s="${sync}">${pic}<span class="txt"><span class="nm ${mp?rcls(mp):''}">${esc(shown)}</span><span class="st">${SYNC_TXT[sync]}</span></span></button>
+    <div class="menu" id="acctMenu"><div class="m-h"><b class="${mp?rcls(mp):''}">${esc(shown)}</b>${esc(me.email)}<br><span class="role">${me.role==='super'?'Суперадмин':'Съветник'}</span>${mp?'':'<br><span class="warn-s">Не сте избрали кой сте в клана</span>'}</div>
+      ${canEdit()?`<button id="whoBtn">${mp?'Смени кой съм в клана':'Избери кой съм в клана'}</button>`:''}<button id="logoutBtn">Изход</button></div>`;
 }
 function setSync(s){sync=s;const c=$('#chip');if(c){c.dataset.s=s;c.querySelector('.st').textContent=SYNC_TXT[s];c.title=SYNC_TXT[s];}}
 function updateTabs(){
@@ -1016,6 +1033,7 @@ $('#acct').addEventListener('click',e=>{
   if(e.target.closest('#loginBtn')) return openLogin();
   if(e.target.closest('#chip')){ if(sync==='auth') return openLogin(); $('#acctMenu').classList.toggle('on'); return; }
   if(e.target.closest('#logoutBtn')) logout();
+  if(e.target.closest('#whoBtn')){ $('#acctMenu').classList.remove('on'); openWhoAmI(); }
 });
 document.addEventListener('click',e=>{if(!e.target.closest('#acct'))$('#acctMenu')?.classList.remove('on');});
 
@@ -1087,6 +1105,44 @@ function signedIn(u,quiet){
   if(was==='auth'||queue.length) flush();
   else if(!quiet) toast(`Здравейте, ${u.name}! Вече можете да въвеждате.`);
   if(!$('#v-overview').classList.contains('on')) refreshViews();
+  askWhoAmI();
+}
+
+/* ----- „Кой си ти в клана?“ – свързване на Google профила с играч от списъка ----- */
+let whoSkipped=false;
+function askWhoAmI(){
+  if(!me||!canEdit()||me.pid&&byId(me.pid)||whoSkipped) return;
+  if(!data){setTimeout(askWhoAmI,500);return;}
+  openWhoAmI(true);
+}
+function openWhoAmI(first){
+  const taken=new Set(me.taken||[]);
+  const list=()=>{const q=nkey($('#whoQ').value);
+    const P=data.players.filter(p=>p.active&&(!q||nkey(p.name).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+    $('#whoList').innerHTML=P.map(p=>{const t=taken.has(p.id)&&p.id!==me.pid;
+      return `<button class="who-p ${p.id===me.pid?'on':''}" data-pid="${p.id}" ${t?'disabled title="Вече е свързан с друг профил"':''}>${avatar(p)}<span class="${rcls(p)}">${esc(p.name)}</span>${t?'<em>зает</em>':p.id===me.pid?'<em>това сте вие</em>':''}</button>`;}).join('')
+      ||`<div class="empty">Няма такъв играч.${q?` <button class="mini ok" id="whoNew">Добави „${esc($('#whoQ').value.trim())}“ и съм аз</button>`:''}</div>`;};
+  openModal(`<h3>${first?'Кой сте вие в клана?':'Смени кой съм в клана'}</h3>
+    <p class="mnote">Изберете своя герой от списъка. Тогава горе и при „Въведено от“ ще се вижда игровият ви ник, а не имейлът.</p>
+    <input class="inp who-q" id="whoQ" placeholder="Търси по име…" autocomplete="off">
+    <div class="who-list" id="whoList"></div>
+    <div class="acts"><button class="btn btn-g" data-close id="whoLater">${first?'По-късно':'Затвори'}</button></div>`);
+  list(); $('#whoQ').oninput=list; setTimeout(()=>$('#whoQ').focus(),50);
+  $('#whoLater').onclick=()=>{whoSkipped=true;};
+  $('#whoList').onclick=e=>{
+    if(e.target.closest('#whoNew')){const n=$('#whoQ').value.replace(/\s+/g,' ').trim(); if(!n)return;
+      const dup=findByName(n); if(dup) return toast(`„${dup.name}“ вече е в списъка – изберете го.`,true);
+      return doLink(uid(),n);}
+    const b=e.target.closest('.who-p'); if(b&&!b.disabled) doLink(b.dataset.pid);
+  };
+}
+async function doLink(pid,newName){
+  try{
+    const r=await call('link',{pid,name:newName||''});
+    if(r.data){data=normalize(r.data);const at=new Date().toISOString();pendOps().forEach(o=>applyOp(data,o,myName(),at));}
+    me={...me,...r.user}; closeModal(); renderAcct(); setSync(sync); refreshViews(); renderAll();
+    toast(`Здравейте, ${myName()}! Записите ви ще са с този ник.`);
+  }catch(e){ toast(e.message,true); if(e instanceof AuthError) needAuth(); }
 }
 function logout(){
   if((queue.length||inflight)&&!confirm('Има незаписани промени. Да изляза ли все пак?'))return;
@@ -1121,7 +1177,7 @@ const pendOps=()=>[...(inflight||[]),...queue];
 const isPend=(pid,w)=>pendOps().some(o=>o.t==='lvl'&&o.pid===pid&&o.w===w);
 function push(...ops){
   const at=new Date().toISOString();
-  ops.forEach(o=>{applyOp(data,o,me.name,at);queue.push(o);});
+  ops.forEach(o=>{applyOp(data,o,myName(),at);queue.push(o);});
   setSync('saving'); clearTimeout(flushT); flushT=setTimeout(flush,500);
   refreshViews();
 }
@@ -1133,7 +1189,7 @@ async function flush(){
     const r=await call('ops',{ops:inflight});
     const sent=inflight; inflight=null;
     data=normalize(r.data); const at=new Date().toISOString();
-    queue.forEach(o=>applyOp(data,o,me.name,at));         // промени, направени докато е записвало
+    queue.forEach(o=>applyOp(data,o,myName(),at));         // промени, направени докато е записвало
     (r.notes||[]).forEach(n=>toast(`Внимание: ${n.name} (${wkShort(n.w)}) вече беше въведен от ${n.by||'друг'} – ${n.was}. Заменено с ${n.now}.`,true));
     setSync(DEMO?'demo':queue.length?'saving':'ok');
     if(queue.length) flushT=setTimeout(flush,200);
@@ -1166,18 +1222,26 @@ const demo={data:null,adv:{
   requests:{'georgi.hz@example.com':{name:'Георги',at:new Date(Date.now()-36e5*5).toISOString()}}}};
 function demoServer(action,p){
   const A=demo.adv;
-  if(action==='me') return {user:me};
+  A.links=A.links||{'maria@example.com':demo.data.players[1]?.id};
+  const taken=()=>Object.entries(A.links).filter(([e])=>e!==me.email).map(([,v])=>v);
+  if(action==='me') return {user:{...me,taken:taken()}};
+  if(action==='link'){
+    if(p.pid&&!demo.data.players.some(x=>x.id===p.pid)&&p.name) applyOp(demo.data,{t:'add',pid:p.pid,name:p.name});
+    if(taken().includes(p.pid)) throw new Error('Този играч вече е свързан с друг профил.');
+    if(p.pid) A.links[me.email]=p.pid; else delete A.links[me.email];
+    return {user:{...me,pid:p.pid||null,taken:taken()},data:clone(demo.data)};}
   if(action==='ops'){const at=new Date().toISOString(),notes=[];
-    p.ops.forEach(o=>applyOp(demo.data,clone(o),me.name,at)); demo.data.updated=at; demo.data.updatedBy=me.name;
+    p.ops.forEach(o=>applyOp(demo.data,clone(o),myName(),at)); demo.data.updated=at; demo.data.updatedBy=myName();
     return {ok:true,data:clone(demo.data),notes};}
-  if(action==='advisors') return {super:me.email,superName:me.name,...clone(A)};
+  if(action==='linkFor'){Object.keys(A.links).forEach(e=>{if(A.links[e]===p.pid)delete A.links[e];}); if(p.pid)A.links[p.email]=p.pid; else delete A.links[p.email];}
+  if(action==='advisors') return {super:me.email,superName:myName(),...clone(A)};
   if(action==='approve'){A.advisors[p.email]={name:A.requests[p.email]?.name||p.email,at:new Date().toISOString()};delete A.requests[p.email];}
   if(action==='reject') delete A.requests[p.email];
   if(action==='remove') delete A.advisors[p.email];
   if(action==='addAdvisor') A.advisors[p.email]={name:p.name||p.email.split('@')[0],at:new Date().toISOString()};
   if(action==='setName'&&A.advisors[p.email]) A.advisors[p.email].name=p.name;
   if(action==='import'){demo.data=clone(p.data);return {ok:true,data:clone(demo.data)};}
-  return {super:me.email,superName:me.name,...clone(A)};
+  return {super:me.email,superName:myName(),...clone(A)};
 }
 
 /* =====================================================================
@@ -1380,21 +1444,34 @@ async function loadAdvisors(action,payload){
   catch(e){$('#alist').innerHTML=`<div class="empty failed">${esc(e.message)}</div>`;if(e instanceof AuthError)needAuth();}
 }
 function renderAdvisors(r){
+  const L=r.links||{};
+  if(me&&r.super===me.email){ // собственият избор на суперадмина – поддържаме и горния бутон в синхрон
+    const np=L[me.email]||null; if(np!==me.pid){me.pid=np;renderAcct();} }
   const req=Object.entries(r.requests||{}), adv=Object.entries(r.advisors||{}).sort((a,b)=>a[1].name.localeCompare(b[1].name,'bg'));
   $('#alist').innerHTML=
     (req.length?`<div class="sec-h">Чакат одобрение · ${req.length}</div>`+req.map(([em,a])=>`<div class="arow"><div class="grow"><b>${esc(a.name)}</b><div class="em">${esc(em)} · поискал ${fmtDT(a.at)}</div></div>
       <button class="mini ok" data-ap="${esc(em)}">Одобри</button><button class="mini" data-rj="${esc(em)}">Откажи</button></div>`).join(''):'')
     +`<div class="sec-h">С достъп · ${adv.length+1}</div>`
-    +`<div class="arow"><div class="grow"><b>${esc(r.superName||me.name)}</b><div class="em">${esc(r.super)}</div></div><span class="role">Суперадмин</span></div>`
-    +adv.map(([em,a])=>`<div class="arow"><div class="grow"><input class="nm-inp" style="padding:4px 8px;margin-left:-9px" value="${esc(a.name)}" data-nm="${esc(em)}" maxlength="30" title="Име, което се показва при „Въведено от“"><div class="em">${esc(em)} · добавен ${fmtDT(a.at)}</div></div>
-      <button class="btn-x" data-rm="${esc(em)}" title="Премахни достъпа">Премахни</button></div>`).join('');
+    +`<div class="arow"><div class="grow"><b>${esc(r.superName||myName())}</b><div class="em">${esc(r.super)}</div></div>${linkSel(r.super,L)}<span class="role">Суперадмин</span></div>`
+    +adv.map(([em,a])=>{const lp=L[em]&&byId(L[em]);
+      return `<div class="arow"><div class="grow">${lp?`<b class="${rcls(lp)}">${esc(lp.name)}</b>`:`<input class="nm-inp" style="padding:4px 8px;margin-left:-9px" value="${esc(a.name)}" data-nm="${esc(em)}" maxlength="30" title="Име, което се показва, докато не е избран играч">`}<div class="em">${esc(em)} · добавен ${fmtDT(a.at)}</div></div>
+      ${linkSel(em,L)}<button class="btn-x" data-rm="${esc(em)}" title="Премахни достъпа">Премахни</button></div>`;}).join('');
+}
+/* избор кой играч е даден профил (суперадминът може да го смени) */
+function linkSel(em,L){
+  const cur=L[em]||'', P=data.players.filter(p=>p.active||p.id===cur).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+  return `<select class="role-sel link-sel" data-link="${esc(em)}" title="Кой играч е този профил">
+    <option value="">— не е избран играч —</option>${P.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`;
 }
 $('#alist').addEventListener('click',e=>{const d=e.target.dataset;
   if(d.ap) loadAdvisors('approve',{email:d.ap});
   if(d.rj) loadAdvisors('reject',{email:d.rj});
   if(d.rm&&confirm(`Да премахна ли достъпа на ${d.rm}?`)) loadAdvisors('remove',{email:d.rm});
 });
-$('#alist').addEventListener('change',e=>{const d=e.target.dataset;if(d.nm&&e.target.value.trim())loadAdvisors('setName',{email:d.nm,name:e.target.value.trim()});});
+$('#alist').addEventListener('change',e=>{const d=e.target.dataset;
+  if(d.link!==undefined){const p=byId(e.target.value);loadAdvisors('linkFor',{email:d.link,pid:e.target.value});
+    toast(p?`${d.link} вече е ${p.name}.`:`${d.link} вече не е свързан с играч.`);return;}
+  if(d.nm&&e.target.value.trim())loadAdvisors('setName',{email:d.nm,name:e.target.value.trim()});});
 $('#alist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nm)e.target.blur();});
 $('#advAdd').onclick=()=>{const em=$('#advEmail').value.trim().toLowerCase(), nm=$('#advName').value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Въведете валиден имейл.',true);return $('#advEmail').focus();}
@@ -1440,7 +1517,9 @@ let tt;function toast(m,warn){const t=$('#toast');t.textContent=m;t.classList.to
 function renderNote(){
   $('#srcNote').textContent=(DEMO?'Демо режим · ':'')+(data.updated?`Последна промяна: ${fmtDT(data.updated)}${data.updatedBy?' · '+data.updatedBy:''}`:'Още няма въведени данни.');
 }
-function renderAll(){renderKpis();renderGuildChart();renderMovers();renderBoard();renderNote();}
+function renderAll(){renderKpis();renderGuildChart();renderMovers();renderBoard();renderNote();
+  // ник горе вдясно следва преименуване на играча
+  if(me&&me.pid&&!$('#acctMenu')?.classList.contains('on')){const n=$('#chip .nm');if(n&&n.textContent!==myName())renderAcct();}}
 function refreshViews(){
   renderAll();
   if($('#v-compare').classList.contains('on')) renderCompare();
