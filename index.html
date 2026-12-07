@@ -204,6 +204,9 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .wk-name{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
 .wk-range{color:var(--ice);font-weight:600;font-size:14px;opacity:.85}
 .wk-side{margin-left:auto;display:flex;align-items:center;gap:18px}
+.hz-link{font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;padding:5px 9px;border:1px solid var(--line);white-space:nowrap;transition:.15s}
+.wk-acts{display:flex;align-items:center;gap:8px}
+.hz-link:hover{color:var(--cyan);border-color:var(--cyan)}
 .prog{min-width:150px;font-size:13px;color:var(--muted);font-weight:600}
 .prog b{color:var(--text);font-family:var(--display);font-size:15px}
 .prog .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}
@@ -566,7 +569,8 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
         <button class="arrow" id="wkNext" title="Следваща седмица" aria-label="Следваща седмица">›</button>
         <div class="wk-side">
           <div class="prog" id="wkProg"></div>
-          <button class="btn btn-g btn-sm" id="pasteOpen">Постави списък</button>
+          <div class="wk-acts"><a class="hz-link"href="https://buddy.equihub.dev/g/bg11/FROSTBORNE/" target="_blank" rel="noopener noreferrer" title="Отваря списъка на клана в HZBuddy (нов раздел) – копирайте го и натиснете „Постави списък“">HZBuddy ↗</a>
+          <button class="btn btn-g btn-sm" id="pasteOpen">Постави списък</button></div>
         </div>
       </div>
       <div class="wk-who" id="wkWho"></div>
