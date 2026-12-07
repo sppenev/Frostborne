@@ -661,7 +661,10 @@ function applyOp(d,o,by,at){
     else{if(p.levels[o.w]===o.v)return;p.levels[o.w]=o.v;p.log[o.w]={by,at};}
     if(!d.weeks.includes(o.w)&&o.v!=null){d.weeks.push(o.w);d.weeks.sort();}
   }
-  if(o.t==='ren') p.name=o.name;
+  if(o.t==='ren'){const was=p.name; p.name=o.name;
+    // играч, който е нечий профил: „Въведено от“ следва новия ник (същото прави и сървърът)
+    if(typeof me!=='undefined'&&me&&(me.pid===p.id||(me.taken||[]).includes(p.id)))
+      d.players.forEach(x=>Object.values(x.log||{}).forEach(lg=>{if(lg&&lg.by===was)lg.by=o.name;}));}
   if(o.t==='act') p.active=!!o.active;
   if(o.t==='del') d.players=d.players.filter(x=>x!==p);
 }
@@ -1106,6 +1109,7 @@ function signedIn(u,quiet){
   else if(!quiet) toast(`Здравейте, ${u.name}! Вече можете да въвеждате.`);
   if(!$('#v-overview').classList.contains('on')) refreshViews();
   askWhoAmI();
+  if(!DEMO) setTimeout(pull,300);   // сървърът може да е обновил старите записи с ника
 }
 
 /* ----- „Кой си ти в клана?“ – свързване на Google профила с играч от списъка ----- */
