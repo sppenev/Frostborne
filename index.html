@@ -286,6 +286,11 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .pv .n{flex:1;font-weight:700}
 .pv .bad{color:var(--bad)}
 .pv .new{color:var(--cyan);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.pv-sum{margin-top:12px;font-size:13px;color:var(--muted);font-weight:600}
+.pv-sum .new{color:var(--cyan)}.pv-sum .bad{color:var(--bad)}
+.modal .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted);cursor:pointer}
+.modal .chk[hidden]{display:none}
+.modal .chk input{accent-color:var(--cyan);width:16px;height:16px}
 .gbtn{display:flex;justify-content:center;min-height:44px;margin:6px 0}
 
 /* drawer */
@@ -1391,29 +1396,55 @@ $('#wkPrev').onclick=()=>setWeek(addW(selWeek,-1));
 $('#wkNext').onclick=()=>setWeek(addW(selWeek,1));
 
 /* ----- „Постави списък“ ----- */
+/* Разбира „име ниво“ на ред, както и копирано от HZBuddy:
+   „айси“ + следващ ред „Owner · Lv 392“ (с или без [линкове](…)). */
+const HZ_ROLE={owner:'leader',leader:'leader',advisor:'advisor',officer:'advisor',member:'member'};
+const LV_RE=/^(?:(owner|leader|advisor|officer|member)\s*[·•|:\-–]?\s*)?(?:lv|lvl|level|ниво)\.?\s*(\d{1,4})$/i;
 function parseList(txt){
-  return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
-    const m=l.match(/^(.+?)[\s;,:\t–-]+(\d{1,4})$/); if(!m) return {bad:l};
-    const name=m[1].replace(/\s+/g,' ').trim(), v=+m[2], p=findByName(name);
-    return {name,v,p};});
+  const lines=txt.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').split('\n')
+    .map(l=>l.replace(/^\s*(?:[*•\-–]|\d+[.)])\s+/,'').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[], mk=(name,v,role)=>{name=name.replace(/[\s·•|:;,\-–]+$/,'').trim();return {name,v:+v,role:role?HZ_ROLE[role.toLowerCase()]:null,p:findByName(name)};};
+  let pend=null;
+  for(const l of lines){
+    let m=l.match(LV_RE);
+    if(m){ if(pend){out.push(mk(pend,m[2],m[1]));pend=null;} else out.push({bad:l}); continue; }
+    if(pend){out.push({bad:pend});pend=null;}
+    m=l.match(/^(.+?)\s+(?:(owner|leader|advisor|officer|member)\s*[·•|:\-–]?\s*)?(?:lv|lvl|level|ниво)\.?\s*(\d{1,4})$/i);
+    if(m){out.push(mk(m[1],m[3],m[2]));continue;}
+    m=l.match(/^(.+?)[\s;,:\t–-]+(\d{1,4})$/);
+    if(m){out.push(mk(m[1],m[2]));continue;}
+    pend=l;                                   // може би име, а нивото е на следващия ред
+  }
+  if(pend) out.push({bad:pend});
+  return out;
 }
 $('#pasteOpen').onclick=()=>{
   openModal(`<h3>Постави списък · ${esc(wkLabel(selWeek))}</h3>
-    <p class="mnote">По един играч на ред: <b>име</b> и <b>ниво</b>, напр. копирано от чата или таблица. Нивата се записват за избраната седмица.</p>
-    <textarea class="inp" id="pasteTxt" placeholder="DarkHero 361&#10;Мими 251&#10;Zeus_BG 315"></textarea>
+    <p class="mnote">По един играч на ред: <b>име</b> и <b>ниво</b>, напр. от чата или таблица. Може и направо копираният списък на клана от <b>HZBuddy</b> (име, а под него „Member · Lv 302“). Нивата се записват за избраната седмица.</p>
+    <textarea class="inp" id="pasteTxt" placeholder="DarkHero 361&#10;Мими 251&#10;&#10;или от HZBuddy:&#10;айси&#10;Owner · Lv 392"></textarea>
+    <label class="chk" id="pasteRoleL" hidden><input type="checkbox" id="pasteRole" checked> Обнови и позициите (Owner → Лидер, Advisor → Съветник, Member → Член)</label>
     <div id="pastePv"></div>
     <div class="acts"><button class="btn btn-g" data-close>Отказ</button><button class="btn btn-p" id="pasteGo" disabled>Запиши</button></div>`);
-  const upd=()=>{const L=parseList($('#pasteTxt').value), ok=L.filter(x=>!x.bad);
-    $('#pastePv').innerHTML=L.length?`<div class="pv">${L.map(x=>x.bad?`<div><span class="n bad">${esc(x.bad)}</span><span class="bad">не е разпознат</span></div>`
-      :`<div><span class="n">${esc(x.p?x.p.name:x.name)}</span>${x.p?(x.p.active?'':'<span class="new">ще бъде върнат</span>'):'<span class="new">нов играч</span>'}<span>${x.p&&lv(x.p,selWeek)!==null&&lv(x.p,selWeek)!==x.v?`<span class="d-0">${lv(x.p,selWeek)} → </span>`:''}<b>${x.v}</b></span></div>`).join('')}</div>`:'';
+  // последното срещане на име печели; повторенията се махат
+  const parsed=()=>{const L=parseList($('#pasteTxt').value), seen=new Map(), bad=[];
+    L.forEach(x=>x.bad?bad.push(x):seen.set(nkey(x.p?x.p.name:x.name),x)); return [...seen.values(),...bad];};
+  const roleChg=x=>$('#pasteRole').checked&&x.role&&x.p&&(x.p.role||'member')!==x.role;
+  const upd=()=>{const L=parsed(), ok=L.filter(x=>!x.bad), hasRole=ok.some(x=>x.role);
+    $('#pasteRoleL').hidden=!hasRole;
+    $('#pastePv').innerHTML=L.length?`<div class="pv-sum">${ok.length} ${plural(ok.length,'играч','играчи')}${ok.filter(x=>!x.p).length?` · <span class="new">${ok.filter(x=>!x.p).length} нови</span>`:''}${L.length-ok.length?` · <span class="bad">${L.length-ok.length} неразпознати</span>`:''}</div><div class="pv">${L.map(x=>x.bad?`<div><span class="n bad">${esc(x.bad)}</span><span class="bad">не е разпознат</span></div>`
+      :`<div><span class="n">${esc(x.p?x.p.name:x.name)}</span>${x.p?(x.p.active?'':'<span class="new">ще бъде върнат</span>'):'<span class="new">нов играч</span>'}${roleChg(x)?`<span class="new">→ ${ROLES[x.role]}</span>`:''}<span>${x.p&&lv(x.p,selWeek)!==null&&lv(x.p,selWeek)!==x.v?`<span class="d-0">${lv(x.p,selWeek)} → </span>`:''}<b>${x.v}</b></span></div>`).join('')}</div>`:'';
     $('#pasteGo').disabled=!ok.length; $('#pasteGo').textContent=ok.length?`Запиши ${ok.length} ${plural(ok.length,'ниво','нива')}`:'Запиши';};
-  $('#pasteTxt').oninput=upd; $('#pasteTxt').focus();
-  $('#pasteGo').onclick=()=>{const ops=[],fresh={};
-    parseList($('#pasteTxt').value).filter(x=>!x.bad).forEach(x=>{let pid=x.p?.id||fresh[nkey(x.name)];
+  $('#pasteTxt').oninput=upd; $('#pasteRole').onchange=upd; $('#pasteTxt').focus();
+  $('#pasteGo').onclick=()=>{const ops=[],fresh={},useRole=$('#pasteRole').checked;
+    const L=parsed().filter(x=>!x.bad);
+    // лидерът последен, за да не го свали смяната на друг играч
+    L.sort((a,b)=>(a.role==='leader')-(b.role==='leader')).forEach(x=>{let pid=x.p?.id||fresh[nkey(x.name)];
       if(!pid){pid=fresh[nkey(x.name)]=uid();ops.push({t:'add',pid,name:x.name});}
       else if(!x.p.active) ops.push({t:'act',pid,active:true});
+      if(useRole&&x.role&&(x.p?(x.p.role||'member'):'member')!==x.role) ops.push({t:'role',pid,role:x.role});
       const old=x.p?lv(x.p,selWeek):null; if(old!==x.v) ops.push({t:'lvl',pid,w:selWeek,v:x.v,base:old});});
-    closeModal(); if(ops.length){push(...ops);toast(`Записвам ${ops.filter(o=>o.t==='lvl').length} нива за ${wkLabel(selWeek)}.`);} else toast('Всички нива вече са същите.');};
+    const nl=ops.filter(o=>o.t==='lvl').length, nr=ops.filter(o=>o.t==='role').length;
+    closeModal(); if(ops.length){push(...ops);toast(`Записвам ${nl} ${plural(nl,'ниво','нива')} за ${wkLabel(selWeek)}${nr?` и ${nr} ${plural(nr,'позиция','позиции')}`:''}.`);} else toast('Всички нива вече са същите.');};
 };
 
 /* =====================================================================
