@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#02050d"/>
+      <stop offset=".45" stop-color="#081c3a"/>
+      <stop offset=".8" stop-color="#11396a"/>
+      <stop offset="1" stop-color="#16497f"/>
+    </linearGradient>
+    <linearGradient id="aur" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ee0ff" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#3ee0ff"/>
+      <stop offset=".55" stop-color="#5b8cff"/>
+      <stop offset=".8" stop-color="#9c7bff"/>
+      <stop offset="1" stop-color="#9c7bff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#cdeeff" stop-opacity=".55"/>
+      <stop offset=".35" stop-color="#7fc8ff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#7fc8ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="iceGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5fc4ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#2a6cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a5f96"/>
+      <stop offset=".5" stop-color="#143760"/>
+      <stop offset="1" stop-color="#0a1d38"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123056"/>
+      <stop offset="1" stop-color="#050d1d"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1a33"/>
+      <stop offset="1" stop-color="#03060e"/>
+    </linearGradient>
+    <linearGradient id="shL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2fcff"/>
+      <stop offset=".3" stop-color="#9adfff" stop-opacity=".9"/>
+      <stop offset=".75" stop-color="#2f74c4" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#123a6e" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="shD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8e4ff" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#2b63ad" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#0a2148" stop-opacity=".25"/>
+    </linearGradient>
+    <filter id="b30" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="b8"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="b2"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+
+  <rect width="1600" height="760" fill="url(#sky)"/>
+
+  <!-- aurora -->
+  <g filter="url(#b30)">
+    <path d="M-80 200 C 250 70, 520 280, 820 150 S 1320 40, 1680 170" fill="none" stroke="url(#aur)" stroke-width="80" opacity=".42"/>
+    <path d="M-80 270 C 320 170, 640 320, 980 220 S 1420 140, 1680 250" fill="none" stroke="url(#aur)" stroke-width="44" opacity=".28"/>
+    <path d="M300 120 C 520 60, 760 160, 1000 90" fill="none" stroke="#7ff0ff" stroke-width="26" opacity=".25"/>
+  </g>
+
+  <!-- stars -->
+  <g fill="#ffffff">
+    <circle cx="60" cy="40" r="1.2" opacity=".7"/><circle cx="140" cy="110" r=".9" opacity=".5"/><circle cx="230" cy="60" r="1.4" opacity=".8"/>
+    <circle cx="320" cy="30" r="1" opacity=".6"/><circle cx="410" cy="95" r="1.3" opacity=".7"/><circle cx="480" cy="40" r=".8" opacity=".5"/>
+    <circle cx="560" cy="80" r="1.1" opacity=".6"/><circle cx="650" cy="25" r="1.5" opacity=".9"/><circle cx="720" cy="70" r=".9" opacity=".5"/>
+    <circle cx="800" cy="45" r="1.2" opacity=".7"/><circle cx="870" cy="100" r=".8" opacity=".4"/><circle cx="940" cy="30" r="1.3" opacity=".8"/>
+    <circle cx="1020" cy="75" r="1" opacity=".6"/><circle cx="1090" cy="40" r=".9" opacity=".5"/><circle cx="1260" cy="60" r="1.4" opacity=".8"/>
+    <circle cx="1330" cy="25" r="1" opacity=".6"/><circle cx="1400" cy="90" r="1.2" opacity=".7"/><circle cx="1470" cy="45" r=".9" opacity=".5"/>
+    <circle cx="1540" cy="110" r="1.3" opacity=".7"/><circle cx="1580" cy="30" r="1" opacity=".6"/><circle cx="180" cy="170" r=".8" opacity=".4"/>
+    <circle cx="760" cy="150" r=".9" opacity=".4"/><circle cx="1110" cy="140" r="1" opacity=".5"/><circle cx="1500" cy="180" r=".8" opacity=".4"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="1180" cy="160" r="230" fill="url(#moonGlow)"/>
+  <circle cx="1180" cy="160" r="44" fill="#eef9ff"/>
+  <circle cx="1166" cy="150" r="9" fill="#cfe6f7" opacity=".7"/><circle cx="1194" cy="174" r="6" fill="#cfe6f7" opacity=".6"/><circle cx="1196" cy="142" r="4" fill="#cfe6f7" opacity=".6"/>
+
+  <!-- far mountains -->
+  <polygon points="0,520 120,430 210,470 330,360 430,440 520,390 640,300 760,410 860,350 980,250 1100,380 1200,320 1320,220 1440,350 1530,300 1600,330 1600,760 0,760" fill="url(#far)"/>
+  <g fill="#d8f1ff" opacity=".85">
+    <polygon points="1320,220 1282,268 1298,262 1308,282 1322,262 1336,278 1354,256"/>
+    <polygon points="980,250 950,290 964,284 972,302 984,284 996,296 1010,280"/>
+    <polygon points="640,300 612,336 626,330 634,346 644,330 656,342 668,328"/>
+    <polygon points="330,360 306,390 318,386 326,400 334,386 344,396 354,384"/>
+  </g>
+  <g fill="none" stroke="#bfe6ff" stroke-opacity=".25" stroke-width="2">
+    <path d="M1320 220 L1300 300 L1310 360 M980 250 L990 320 L975 380 M640 300 L630 360"/>
+  </g>
+
+  <!-- mid mountains -->
+  <polygon points="0,610 150,520 260,560 400,470 520,545 700,430 820,525 980,470 1120,565 1250,445 1380,545 1600,480 1600,760 0,760" fill="url(#mid)"/>
+  <g fill="#cfeaff" opacity=".6">
+    <polygon points="700,430 680,456 692,452 700,466 710,452 722,460"/>
+    <polygon points="1250,445 1228,472 1240,468 1250,482 1260,468 1272,476"/>
+    <polygon points="400,470 384,490 394,487 400,498 408,487 416,494"/>
+  </g>
+
+  <!-- mist -->
+  <g filter="url(#b30)" fill="#7fb8ff" opacity=".18">
+    <ellipse cx="400" cy="560" rx="420" ry="50"/>
+    <ellipse cx="1100" cy="590" rx="520" ry="60"/>
+  </g>
+
+  <!-- ice crystal glow -->
+  <ellipse cx="1390" cy="560" rx="340" ry="230" fill="url(#iceGlow)"/>
+
+  <!-- near ground -->
+  <path d="M0 680 C 300 640, 600 700, 900 660 S 1400 640, 1600 660 L1600 760 L0 760 Z" fill="url(#near)"/>
+
+  <!-- ice crystals (right) -->
+  <g>
+    <polygon points="1460,420 1430,760 1442,760" fill="url(#shL)" opacity=".7"/>
+    <polygon points="1460,420 1442,760 1488,760" fill="url(#shD)" opacity=".7"/>
+
+    <polygon points="1300,370 1250,760 1306,760" fill="url(#shL)"/>
+    <polygon points="1300,370 1306,760 1352,760" fill="url(#shD)"/>
+    <path d="M1300 370 L1306 760" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.5"/>
+
+    <polygon points="1402,230 1336,760 1412,760" fill="url(#shL)"/>
+    <polygon points="1402,230 1412,760 1478,760" fill="url(#shD)"/>
+    <path d="M1402 230 L1412 760" stroke="#ffffff" stroke-opacity=".85" stroke-width="2"/>
+    <path d="M1402 230 L1336 760" stroke="#e6f8ff" stroke-opacity=".5" stroke-width="1.2"/>
+
+    <polygon points="1512,320 1462,760 1500,760" fill="url(#shL)"/>
+    <polygon points="1512,320 1500,760 1566,760" fill="url(#shD)"/>
+    <path d="M1512 320 L1500 760" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.5"/>
+
+    <polygon points="1585,450 1548,760 1584,760" fill="url(#shL)"/>
+    <polygon points="1585,450 1584,760 1620,760" fill="url(#shD)"/>
+
+    <polygon points="1196,500 1166,760 1204,760" fill="url(#shL)"/>
+    <polygon points="1196,500 1204,760 1240,760" fill="url(#shD)"/>
+    <path d="M1196 500 L1204 760" stroke="#ffffff" stroke-opacity=".6" stroke-width="1.2"/>
+
+    <polygon points="1350,520 1334,760 1352,760" fill="url(#shL)" opacity=".9"/>
+    <polygon points="1350,520 1352,760 1372,760" fill="url(#shD)" opacity=".9"/>
+  </g>
+
+  <!-- ice crystals (left, small) -->
+  <g opacity=".75">
+    <polygon points="92,540 56,760 98,760" fill="url(#shL)"/>
+    <polygon points="92,540 98,760 140,760" fill="url(#shD)"/>
+    <polygon points="160,610 136,760 164,760" fill="url(#shL)"/>
+    <polygon points="160,610 164,760 190,760" fill="url(#shD)"/>
+    <polygon points="30,620 10,760 34,760" fill="url(#shL)"/>
+    <polygon points="30,620 34,760 56,760" fill="url(#shD)"/>
+  </g>
+
+  <!-- sparkle on tallest crystal -->
+  <g transform="translate(1402 232)" fill="#ffffff">
+    <circle r="16" fill="#bfeaff" opacity=".35" filter="url(#b8)"/>
+    <path d="M0 -26 L3 -3 L26 0 L3 3 L0 26 L-3 3 L-26 0 L-3 -3 Z"/>
+  </g>
+  <g transform="translate(1512 322) scale(.55)" fill="#ffffff">
+    <path d="M0 -26 L3 -3 L26 0 L3 3 L0 26 L-3 3 L-26 0 L-3 -3 Z"/>
+  </g>
+
+  <!-- snow -->
+  <g fill="#ffffff" filter="url(#b2)">
+    <circle cx="80" cy="300" r="2" opacity=".6"/><circle cx="170" cy="420" r="1.5" opacity=".5"/><circle cx="260" cy="250" r="2.4" opacity=".7"/>
+    <circle cx="350" cy="520" r="1.6" opacity=".5"/><circle cx="440" cy="330" r="2" opacity=".6"/><circle cx="520" cy="460" r="2.8" opacity=".7"/>
+    <circle cx="600" cy="230" r="1.4" opacity=".5"/><circle cx="690" cy="380" r="2.2" opacity=".6"/><circle cx="760" cy="540" r="1.8" opacity=".5"/>
+    <circle cx="840" cy="290" r="2.6" opacity=".7"/><circle cx="910" cy="450" r="1.5" opacity=".5"/><circle cx="990" cy="350" r="2" opacity=".6"/>
+    <circle cx="1060" cy="510" r="2.4" opacity=".6"/><circle cx="1130" cy="270" r="1.6" opacity=".5"/><circle cx="1210" cy="420" r="2.8" opacity=".7"/>
+    <circle cx="1280" cy="300" r="1.8" opacity=".5"/><circle cx="1360" cy="460" r="2.2" opacity=".6"/><circle cx="1440" cy="330" r="3" opacity=".8"/>
+    <circle cx="1520" cy="500" r="1.6" opacity=".5"/><circle cx="1570" cy="250" r="2.2" opacity=".6"/><circle cx="40" cy="480" r="2.6" opacity=".6"/>
+    <circle cx="300" cy="610" r="2" opacity=".5"/><circle cx="620" cy="620" r="2.4" opacity=".5"/><circle cx="980" cy="630" r="1.8" opacity=".5"/>
+    <circle cx="1240" cy="640" r="2.6" opacity=".6"/><circle cx="1500" cy="620" r="2" opacity=".5"/><circle cx="470" cy="200" r="1.2" opacity=".4"/>
+    <circle cx="1010" cy="200" r="1.3" opacity=".4"/><circle cx="1380" cy="190" r="1.4" opacity=".5"/><circle cx="210" cy="560" r="3.2" opacity=".5"/>
+  </g>
+  <g fill="#ffffff" opacity=".55" filter="url(#b8)">
+    <circle cx="1120" cy="610" r="7"/><circle cx="560" cy="580" r="6"/><circle cx="1480" cy="400" r="8"/><circle cx="140" cy="360" r="5"/>
+  </g>
+</svg>

@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frostborne · Прогрес</title>
+<link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04070e; --bg2:#081020; --card:rgba(140,190,255,.04); --card2:rgba(160,205,255,.08);
+  --line:rgba(160,205,255,.09); --line2:rgba(170,215,255,.17);
+  --text:#eef5ff; --muted:#8a9bbd; --dim:#56658a;
+  --accent:#6cc8ff; --accent2:#3d7bff; --ice:#dff4ff; --cyan:#7fe9ff; --good:#5ff3c0; --bad:#ff6b88;
+  --r:18px; --display:"Unbounded",system-ui,sans-serif; --body:"Manrope",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.5;min-height:100vh;overflow-x:hidden;font-feature-settings:"tnum";position:relative}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+::selection{background:var(--accent);color:#021022}
+
+/* ---------- ambient background ---------- */
+.ambient{position:fixed;inset:0;z-index:-3;pointer-events:none;overflow:hidden}
+.ambient::before{content:"";position:absolute;width:900px;height:900px;left:-350px;top:500px;background:radial-gradient(circle,rgba(61,123,255,.12),transparent 60%);filter:blur(20px)}
+.ambient::after{content:"";position:absolute;width:800px;height:800px;right:-300px;top:700px;background:radial-gradient(circle,rgba(127,233,255,.08),transparent 60%);filter:blur(20px)}
+.ambient .grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%);opacity:.5}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);background:rgba(4,8,16,.45);border-bottom:1px solid var(--line);transition:background .3s}
+.top.scrolled{background:rgba(4,8,16,.85)}
+.top-in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:20px;padding:12px 24px}
+.brand{display:flex;align-items:center;min-width:46px;flex:none}
+.logo{width:46px;height:46px;display:block;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px rgba(108,200,255,.35))}
+.tabs{display:flex;gap:4px;margin:0 auto;padding:4px;background:rgba(4,10,22,.5);border:1px solid var(--line);border-radius:999px}
+.tabs button{border:0;background:none;color:var(--muted);padding:8px 18px;border-radius:999px;font-weight:700;font-size:14px;transition:.2s;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{background:linear-gradient(180deg,#f2fbff,#bfe6ff);color:#04122a;box-shadow:0 0 18px rgba(108,200,255,.35)}
+.acct{position:relative;display:flex;justify-content:flex-end;min-width:46px}
+.login{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);padding:9px 16px;border-radius:999px;font-weight:700;font-size:14px;transition:.2s;white-space:nowrap}
+.login:hover{border-color:var(--accent);color:var(--ice)}
+.login svg{width:16px;height:16px}
+.chip{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border-radius:999px;border:1px solid var(--line2);background:var(--card);text-align:left;transition:.2s}
+.chip:hover{border-color:var(--accent)}
+.chip img,.chip .av{width:32px;height:32px;border-radius:50%;object-fit:cover;font-size:12px}
+.chip .nm{display:block;font-weight:700;font-size:13px;line-height:1.2;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .st{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);line-height:1.2;white-space:nowrap}
+.chip .st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.chip[data-s=saving] .st::before{background:var(--accent);animation:pulse 1s infinite}
+.chip[data-s=error] .st::before,.chip[data-s=auth] .st::before{background:var(--bad)}
+.chip[data-s=auth] .st{color:var(--bad)}
+.chip[data-s=demo] .st::before{background:#b9a4ff}
+@keyframes pulse{50%{transform:scale(1.6);opacity:.4}}
+.menu{position:absolute;right:0;top:calc(100% + 10px);min-width:230px;background:#0b1428;border:1px solid var(--line2);border-radius:14px;padding:8px;box-shadow:0 20px 50px rgba(0,0,0,.55);opacity:0;transform:translateY(-4px);pointer-events:none;transition:.15s}
+.menu.on{opacity:1;transform:none;pointer-events:auto}
+.menu .m-h{padding:8px 10px 10px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:6px;word-break:break-all}
+.menu .m-h b{display:block;color:var(--text);font-size:13px}
+.menu button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:9px;font-weight:600;font-size:14px}
+.menu button:hover{background:var(--card2)}
+
+/* ---------- hero ---------- */
+.hero-art{position:absolute;top:0;left:0;right:0;height:min(820px,100vh);z-index:-2;pointer-events:none;
+  background:radial-gradient(ellipse at 80% 40%,rgba(61,123,255,.35),transparent 60%),linear-gradient(180deg,#081c3a,#04070e);
+  background-size:cover;background-position:center 35%;background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 45%,rgba(0,0,0,.55) 72%,transparent 100%);
+          mask-image:linear-gradient(180deg,#000 0%,#000 45%,rgba(0,0,0,.55) 72%,transparent 100%)}
+.hero-art::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(4,7,14,.88) 0%,rgba(4,7,14,.55) 38%,rgba(4,7,14,.05) 75%),
+  linear-gradient(180deg,rgba(4,7,14,.35) 0%,transparent 22%)}
+.frost{position:absolute;top:0;left:0;right:0;height:900px;z-index:-1;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.frost canvas{display:block}
+@keyframes fall{to{transform:translate3d(var(--dx),830px,0)}}
+@media (prefers-reduced-motion:reduce){.frost{display:none}}
+.hero{position:relative;max-width:1240px;margin:0 auto;padding:clamp(70px,11vh,120px) 24px 8px}
+.hero-in{display:flex;flex-direction:column;gap:56px}
+.wordmark-slot{display:flex;justify-content:center;min-height:40px}
+.wordmark{display:block;width:min(820px,90vw);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));animation:float 7s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line2);border:1px solid var(--line2);border-radius:18px;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.kpi{background:rgba(5,12,26,.62);padding:16px 20px}
+.kpi .k{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.kpi .v{font-family:var(--display);font-size:28px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.kpi .s{font-size:12px;color:var(--muted)}
+
+/* ---------- layout ---------- */
+main{max-width:1240px;margin:0 auto;padding:28px 24px 80px}
+.view{display:none;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:20px}
+.panel{background:linear-gradient(180deg,rgba(10,20,40,.82),rgba(6,11,24,.86));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(200,230,255,.07);border:1px solid var(--line);border-radius:var(--r);padding:22px;position:relative}
+.panel-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.panel-h h2{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em}
+.panel-h .note,.note{color:var(--muted);font-size:13px}
+.narrow{max-width:860px;margin:0 auto}
+.chart{position:relative;height:300px;user-select:none;touch-action:pan-y}
+.chart svg{display:block;overflow:visible}
+.chart .ax{fill:#5c6280;font-size:11px;font-family:var(--body);font-weight:600}
+.chart .tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(14,16,28,.97);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:13px;min-width:160px;box-shadow:0 14px 34px rgba(0,0,0,.5);z-index:2;white-space:nowrap}
+.chart .tip .tt{font-family:var(--display);font-size:12px;margin-bottom:6px;color:var(--muted)}
+.chart .tip .tr{display:flex;align-items:center;gap:8px;padding:2px 0;font-weight:600}
+.chart .tip .tr b{margin-left:auto;padding-left:16px;font-family:var(--display)}
+.sq{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.chart .empty{position:absolute;inset:0;display:grid;place-items:center}
+.seg{display:inline-flex;padding:3px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px}
+.seg button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+
+/* movers */
+.movers{display:flex;flex-direction:column;gap:10px}
+.mover{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.mover:hover{border-color:var(--line2);transform:translateX(2px)}
+.mover .big{margin-left:auto;font-family:var(--display);font-weight:700;font-size:18px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.av{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:14px;color:#0a0b10;flex:none}
+
+/* leaderboard */
+.lb{width:100%;border-collapse:separate;border-spacing:0 6px}
+.lb th{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:left;padding:0 12px 4px;white-space:nowrap;cursor:pointer;user-select:none}
+.lb th:hover,.lb th.s{color:var(--text)}
+.lb th.r,.lb td.r{text-align:right}
+.lb td{padding:10px 12px;background:rgba(255,255,255,.02);border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}
+.lb td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px}
+.lb td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
+.lb tbody tr{cursor:pointer;transition:.15s}
+.lb tbody tr:hover td{background:rgba(255,255,255,.05);border-color:var(--line2)}
+.rank{font-family:var(--display);font-weight:700;color:var(--dim);width:36px}
+.rank.top{color:var(--accent)}
+.pl{display:flex;align-items:center;gap:12px;font-weight:600;min-width:0}
+.pl .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{font-family:var(--display);font-weight:600;font-size:15px}
+.speedbar{display:flex;align-items:center;gap:10px;min-width:150px}
+.speedbar .t{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
+.speedbar .f{height:100%;border-radius:9px}
+.d-up{color:var(--good);font-weight:700}.d-dn{color:var(--bad);font-weight:700}.d-0{color:var(--dim)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.b-hot{color:#7fe9ff;border-color:rgba(127,233,255,.4);background:rgba(127,233,255,.10)}
+.b-ok{color:#9aa3c7;border-color:var(--line2);background:rgba(255,255,255,.03)}
+.b-slow{color:#b9a4ff;border-color:rgba(185,164,255,.38);background:rgba(185,164,255,.09)}
+.b-stop{color:var(--bad);border-color:rgba(255,84,112,.35);background:rgba(255,84,112,.08)}
+.b-new{color:var(--cyan);border-color:rgba(62,224,255,.35);background:rgba(62,224,255,.08)}
+.tablescroll{overflow-x:auto;margin:0 -6px;padding:0 6px}
+
+/* compare */
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pick{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--muted);font-weight:600;font-size:14px;transition:.15s}
+.pick .av{width:26px;height:26px;border-radius:50%;font-size:11px;opacity:.35;transition:.15s}
+.pick.on{color:var(--text);border-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.pick.on .av{opacity:1}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.vs-card{border-radius:16px;padding:18px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 14%,transparent),transparent 60%)}
+.vs-card .n{display:flex;align-items:center;gap:10px;font-weight:700}
+.vs-card .lv{font-family:var(--display);font-size:34px;font-weight:800;margin:10px 0 2px;letter-spacing:-.03em}
+.vs-card .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:6px 0;border-top:1px solid var(--line)}
+.vs-card .row b{color:var(--text)}
+
+/* ---------- controls ---------- */
+.inp{background:rgba(0,0,0,.4);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;outline:none;transition:.15s;color-scheme:dark;min-width:0}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(108,200,255,.15)}
+.inp::placeholder{color:var(--dim)}
+textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-height:1.6}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:14px;transition:.15s;white-space:nowrap}
+.btn:disabled{opacity:.4;cursor:default;transform:none!important}
+.btn-p{background:linear-gradient(135deg,#a6e6ff,#3d7bff);color:#021022;box-shadow:0 8px 24px rgba(61,123,255,.3)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(61,123,255,.45)}
+.btn-g{background:var(--card2);border:1px solid var(--line2)}
+.btn-g:hover{border-color:var(--text)}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:10px}
+.btn-x{background:none;border:0;color:var(--dim);padding:6px 9px;border-radius:8px;font-size:14px;line-height:1}
+.btn-x:hover{color:var(--bad);background:rgba(255,84,112,.08)}
+.mini{font-size:12px;padding:5px 11px;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font-weight:700}
+.mini:hover{color:var(--text);border-color:var(--line2)}
+.mini.ok{color:var(--good);border-color:rgba(95,243,192,.35)}
+
+/* ---------- entry ---------- */
+.wk-nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.arrow{width:46px;height:46px;flex:none;border-radius:14px;border:1px solid var(--line2);background:rgba(0,0,0,.3);font-size:24px;line-height:1;display:grid;place-items:center;color:var(--ice);transition:.15s}
+.arrow:hover:not(:disabled){border-color:var(--accent);background:rgba(108,200,255,.1)}
+.arrow:disabled{opacity:.2;cursor:default}
+.wk-title{min-width:230px;text-align:center}
+.wk-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.wk-name{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.wk-range{color:var(--ice);font-weight:600;font-size:14px;opacity:.85}
+.wk-side{margin-left:auto;display:flex;align-items:center;gap:18px}
+.prog{min-width:150px;font-size:13px;color:var(--muted);font-weight:600}
+.prog b{color:var(--text);font-family:var(--display);font-size:15px}
+.prog .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}
+.prog .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#3d7bff,#a6ecff);transition:width .4s}
+.prog.full .bar i{background:linear-gradient(90deg,#2fb98a,#5ff3c0)}
+.wk-who{margin:18px 0 10px;padding:11px 14px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+.wk-who b{color:var(--text)}
+.wk-who.full{border-color:rgba(95,243,192,.28);background:rgba(95,243,192,.05)}
+.wk-who.full .ok{color:var(--good);font-weight:700}
+.ehead,.erow{display:grid;grid-template-columns:minmax(0,1fr) 90px 128px 84px minmax(170px,.7fr);gap:16px;align-items:center}
+.ehead{padding:10px 12px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.ehead .c,.erow .c{text-align:center}
+.ehead .r,.erow .r{text-align:right}
+.erow{padding:7px 12px;border-top:1px solid var(--line);transition:background .15s}
+.erow:hover{background:rgba(255,255,255,.025)}
+.erow .prev{font-family:var(--display);font-size:14px;color:var(--muted)}
+.erow input{width:100%;text-align:center;font-family:var(--display);font-weight:700;font-size:15px;padding:9px 10px;-moz-appearance:textfield}
+.erow input::-webkit-outer-spin-button,.erow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.erow.done input{border-color:rgba(95,243,192,.22);background:rgba(95,243,192,.04)}
+.erow.pend input{border-color:rgba(108,200,255,.5)}
+.erow .dl{font-weight:700;font-size:14px}
+.erow .who{font-size:12.5px;color:var(--muted);line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erow .who b{color:var(--text);font-weight:700}
+.saving{color:var(--accent);font-weight:700}
+.failed{color:var(--bad);font-weight:700}
+.erow .sub{display:none;font-size:11.5px;color:var(--muted);font-weight:500}
+.erow .pl .av{width:32px;height:32px;border-radius:10px;font-size:12px}
+
+/* ---------- players / advisors ---------- */
+.addbar{display:flex;gap:8px;margin-bottom:8px}
+.addbar .inp{flex:1}
+.prow{display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--line)}
+.prow .av{width:34px;height:34px;border-radius:10px;font-size:12px}
+.nm-inp{flex:1;min-width:0;background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 10px;font-weight:700;outline:none;transition:.15s}
+.nm-inp:hover{border-color:var(--line2)}
+.nm-inp:focus{border-color:var(--accent);background:rgba(0,0,0,.35)}
+.prow .meta{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right;min-width:120px}
+.prow.gone .nm-inp{color:var(--dim)}
+.prow.gone .av{opacity:.35}
+.sec-h{display:flex;align-items:center;gap:10px;margin:22px 0 6px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.arow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line)}
+.arow .em{font-size:12px;color:var(--muted);word-break:break-all}
+.arow .grow{flex:1;min-width:0}
+.role{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+
+/* ---------- modal ---------- */
+.modal-wrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(3,5,10,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:.2s}
+.modal-wrap.on{opacity:1;pointer-events:auto}
+.modal{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#0d1830,#070d1c);border:1px solid var(--line2);border-radius:20px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(8px);transition:.2s}
+.modal-wrap.on .modal{transform:none}
+.modal h3{font-family:var(--display);font-size:18px;font-weight:700;margin-bottom:6px;padding-right:30px}
+.modal .mnote{color:var(--muted);font-size:14px;margin-bottom:18px}
+.modal .x{position:absolute;top:16px;right:16px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.pv{margin-top:12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.pv div{display:flex;gap:10px;padding:7px 12px;font-size:13px;border-top:1px solid var(--line)}
+.pv div:first-child{border-top:0}
+.pv .n{flex:1;font-weight:700}
+.pv .bad{color:var(--bad)}
+.pv .new{color:var(--cyan);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.gbtn{display:flex;justify-content:center;min-height:44px;margin:6px 0}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(3,4,8,.6);backdrop-filter:blur(4px);z-index:40;opacity:0;pointer-events:none;transition:.25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);z-index:41;background:linear-gradient(180deg,#0c1426,#070b16);border-left:1px solid var(--line2);transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:28px}
+.drawer.on{transform:none}
+.drawer .close{position:absolute;top:18px;right:18px;font-size:20px}
+.dr-head{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.dr-head .av{width:60px;height:60px;border-radius:18px;font-size:22px}
+.dr-head h3{font-family:var(--display);font-size:22px;font-weight:700}
+.dr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.dr-stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.dr-stats .k{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dr-stats .v{font-family:var(--display);font-weight:700;font-size:20px;margin-top:2px}
+
+/* toast + misc */
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;z-index:60;background:#111a2e;border:1px solid var(--line2);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 20px 50px rgba(0,0,0,.5);transition:.3s;max-width:min(560px,92vw);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.warn{border-color:rgba(255,107,136,.45)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.foot{max-width:1240px;margin:0 auto;padding:0 24px 40px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;color:var(--dim);text-decoration:underline;text-underline-offset:3px;padding:0;font-size:13px}
+.linkbtn:hover{color:var(--text)}
+
+@media (max-width:980px){
+  .grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .top-in{flex-wrap:wrap}
+  .tabs{order:3;width:100%;justify-content:center}
+  .acct{margin-left:auto}
+  .hero-art::after{background:linear-gradient(180deg,rgba(4,7,14,.3),rgba(4,7,14,.55) 60%,transparent)}
+  .wk-side{margin-left:0;width:100%;justify-content:space-between}
+}
+@media (max-width:720px){
+  .ehead,.erow{grid-template-columns:minmax(0,1fr) 52px 92px 52px;gap:8px}
+  .ehead .w,.erow .who{display:none}
+  .erow .sub{display:block}
+  .erow .pl{gap:8px}
+  .erow .pl .av{display:none}
+}
+@media (max-width:600px){
+  .hero{padding:56px 16px 0}
+  .hero-in{gap:36px}
+  main{padding:20px 16px 60px}
+  .panel{padding:16px}
+  .top-in{padding:10px 16px}
+  .tabs button{padding:8px 11px;font-size:13px}
+  .login .lbl,.chip .txt{display:none}
+  .chip{padding:4px}
+  .kpi .v{font-size:22px}
+  .dr-stats{grid-template-columns:repeat(2,1fr)}
+  .wk-nav{gap:10px;justify-content:space-between}
+  .wk-title{min-width:0;flex:1}
+  .wk-name{font-size:19px}
+  .prow .meta{display:none}
+}
+
+/* =====================================================================
+   PREMIUM MMO SKIN – ледени рамки, скосени ъгли, сияние
+   ===================================================================== */
+:root{--display:"Exo 2",system-ui,sans-serif;--cut:16px;
+  --frame:linear-gradient(135deg,rgba(205,240,255,.75) 0%,rgba(100,170,255,.28) 14%,rgba(80,130,230,.10) 50%,rgba(100,170,255,.26) 86%,rgba(205,240,255,.7) 100%);
+  --fill:linear-gradient(180deg,rgba(13,27,54,.93),rgba(5,10,22,.96));}
+body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 62%),#02050c}
+.ambient .grid{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='55.4' height='96'%3E%3Cpath d='M27.7 0L55.4 16V48L27.7 64L0 48V16Z M27.7 64V96' fill='none' stroke='%2378b4ff' stroke-opacity='.10'/%3E%3C/svg%3E");background-size:55.4px 96px;opacity:1;mask-image:radial-gradient(ellipse at 50% 30%,#000 5%,transparent 65%)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#02050c}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2b5590,#16305a);border:2px solid #02050c}
+
+/* chamfered frame (used by panels, KPI cards, modal) */
+.panel,.kpi,.modal{position:relative;isolation:isolate;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.panel::before,.kpi::before,.modal::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--frame)}
+.panel::after,.kpi::after,.modal::after{content:"";position:absolute;inset:1px;z-index:-1;
+  background:linear-gradient(90deg,transparent 5%,rgba(170,230,255,.55) 50%,transparent 95%) top/100% 1px no-repeat,
+             radial-gradient(600px 120px at 50% 0%,rgba(90,160,255,.10),transparent 70%),var(--fill);
+  clip-path:polygon(calc(var(--cut) - .5px) 0,100% 0,100% calc(100% - var(--cut) + .5px),calc(100% - var(--cut) + .5px) 100%,0 100%,0 calc(var(--cut) - .5px))}
+.panel{padding:24px 26px}
+
+/* headings */
+.panel-h h2,.modal h3{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#eaf8ff;display:flex;align-items:center;gap:11px;text-shadow:0 0 18px rgba(108,200,255,.4)}
+.panel-h h2::before{content:"";width:9px;height:9px;flex:none;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#6cc8ff);box-shadow:0 0 12px #6cc8ff}
+.panel-h .note{margin-top:4px}
+.tag,.sec-h,.ehead,.lb th,.kpi .k,.dr-stats .k{font-family:var(--display);letter-spacing:.16em!important}
+
+/* top bar */
+.top{background:linear-gradient(180deg,rgba(2,6,14,.92),rgba(2,6,14,.62));border-bottom:0}
+.top.scrolled{background:rgba(2,6,14,.94)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(140,210,255,.6) 30%,rgba(220,245,255,.9) 50%,rgba(140,210,255,.6) 70%,transparent)}
+.tabs{gap:2px;padding:0;background:none;border:0;border-radius:0}
+.tabs button{position:relative;border-radius:0;padding:12px 20px;font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:#7389b0}
+.tabs button::after{content:"";position:absolute;left:16%;right:16%;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#bdf0ff,transparent);box-shadow:0 0 12px #6cc8ff;opacity:0;transition:.2s}
+.tabs button:hover{color:#dff4ff}
+.tabs button.on{background:linear-gradient(180deg,rgba(108,200,255,0),rgba(108,200,255,.16));color:#fff;box-shadow:none;text-shadow:0 0 14px rgba(150,220,255,.9)}
+.tabs button.on::after{opacity:1}
+.logo{width:auto;height:44px;max-width:260px;filter:drop-shadow(0 0 14px rgba(108,200,255,.55))}
+@media (max-width:600px){.logo{height:34px;max-width:170px}}
+
+/* фонова картинка 16:9 – показва се цяла отгоре и преминава в тъмно надолу */
+.hero-art{top:62px;height:max(520px,min(56.25vw,1100px));background-position:center top;background-size:cover;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 82%,transparent 100%);
+          mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 82%,transparent 100%)}
+.hero-art::after{background:linear-gradient(180deg,rgba(2,5,12,.55) 0%,transparent 14%,transparent 50%,rgba(2,5,12,.35) 75%)}
+.frost{height:max(560px,min(60vw,1150px))}
+/* без отделен надпис: оставяме място героите да се виждат над статистиките */
+.no-title .wordmark-slot{min-height:calc(max(520px,min(56.25vw,1100px)) * .56 - 60px)}
+@media (max-width:980px){.hero-art{top:100px}}
+@media (max-width:980px){.hero-art::after{background:linear-gradient(180deg,rgba(2,5,12,.55),transparent 18%,transparent 55%,rgba(2,5,12,.4))}}
+
+/* buttons */
+.btn,.login,.chip,.seg,.mini,.badge,.arrow,.toast,.inp{border-radius:0!important}
+.btn,.login{position:relative;overflow:hidden;font-family:var(--display);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn-p{background:linear-gradient(180deg,#e6f8ff 0%,#8fd8ff 42%,#3b7eff 100%);color:#021230;box-shadow:none;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.btn-p:hover{filter:brightness(1.1);box-shadow:none}
+.btn-p::after,.login::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg);transition:left .55s;pointer-events:none}
+.btn-p:hover::after,.login:hover::after{left:130%}
+.btn-g,.login{background:linear-gradient(180deg,rgba(120,190,255,.16),rgba(120,190,255,.04));border:0;box-shadow:inset 0 0 0 1px rgba(150,210,255,.32)}
+.btn-g:hover,.login:hover{box-shadow:inset 0 0 0 1px rgba(190,235,255,.8),inset 0 0 18px rgba(108,200,255,.18);color:#fff}
+.login{padding:11px 18px}
+.chip{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);border:0;background:linear-gradient(180deg,rgba(120,190,255,.14),rgba(120,190,255,.04));box-shadow:inset 0 0 0 1px rgba(150,210,255,.3);padding:4px 16px 4px 4px}
+.chip img,.chip .av{border-radius:0!important;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);width:36px;height:32px}
+.menu{border-radius:0;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px)}
+.mini{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-size:10.5px;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.seg{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);background:rgba(0,0,0,.45)}
+.seg button{border-radius:0;font-family:var(--display);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;font-weight:700}
+.seg button.on{background:linear-gradient(180deg,rgba(150,215,255,.22),rgba(150,215,255,.06));box-shadow:inset 0 -2px 0 #9fe4ff;color:#fff}
+
+/* hex avatars */
+.av{border-radius:0!important;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);font-family:var(--display);font-weight:800;width:40px;height:36px}
+.erow .pl .av{width:36px;height:32px}.prow .av{width:38px;height:34px}.pick .av{width:30px;height:26px}
+.dr-head .av{width:68px!important;height:60px!important}
+
+/* KPI cards */
+.kpis{gap:14px;background:none;border:0;border-radius:0;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+.kpi{--cut:12px;padding:18px 22px 16px}
+.kpi .k{font-size:10.5px;font-weight:800;text-transform:uppercase;color:#8fb6e6}
+.kpi .v{font-family:var(--display);font-size:38px;font-weight:900;font-style:italic;line-height:1.1;text-shadow:0 0 26px rgba(108,200,255,.5)}
+.kpi .s{color:#6f84aa}
+
+/* leaderboard */
+.lb td{border-radius:0!important;background:linear-gradient(90deg,rgba(120,180,255,.05),rgba(120,180,255,.015))}
+.lb tbody tr:hover td{background:linear-gradient(90deg,rgba(120,200,255,.13),rgba(120,200,255,.03))}
+.lb td:first-child{box-shadow:inset 2px 0 0 rgba(140,200,255,.25)}
+.rank{width:52px}
+.rk{display:inline-grid;place-items:center;width:34px;height:30px;font-family:var(--display);font-weight:800;font-size:12px;color:#5d7096;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:rgba(120,180,255,.07)}
+.top1 .rk{background:linear-gradient(180deg,#ffffff,#9fe4ff 45%,#2f6bff);color:#021230;box-shadow:0 0 18px #6cc8ff}
+.top2 .rk{background:linear-gradient(180deg,#e8f2ff,#a9bde0 55%,#5f78a8);color:#0a1830}
+.top3 .rk{background:linear-gradient(180deg,#a8d8ff,#4d86d8 55%,#1f3f86);color:#eaf6ff}
+.top1 td:first-child{box-shadow:inset 3px 0 0 #9fe4ff}
+.num{font-family:var(--display);font-weight:800}
+.badge{font-family:var(--display);text-transform:uppercase;letter-spacing:.1em;font-size:10px;font-weight:800;padding:5px 10px;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+/* XP-style segmented bars */
+.speedbar .t,.prog .bar{border-radius:0;height:7px;background:repeating-linear-gradient(90deg,rgba(150,200,255,.10) 0 9px,transparent 9px 11px)}
+.speedbar .f,.prog .bar i{border-radius:0;-webkit-mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 11px);mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 11px);filter:drop-shadow(0 0 6px rgba(108,200,255,.7))}
+
+/* movers / compare cards */
+.mover,.vs-card,.dr-stats div{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.mover{background:linear-gradient(90deg,rgba(120,190,255,.09),rgba(120,190,255,.02))}
+.mover .big,.vs-card .lv,.dr-stats .v{font-family:var(--display);font-weight:900;font-style:italic;text-shadow:0 0 18px currentColor}
+.pick{border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-family:var(--display);font-weight:700}
+
+/* entry */
+.arrow{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);width:52px;height:46px;border:0;background:linear-gradient(180deg,rgba(150,215,255,.25),rgba(80,140,255,.10));font-family:var(--display)}
+.arrow:hover:not(:disabled){background:linear-gradient(180deg,rgba(190,235,255,.45),rgba(80,140,255,.25))}
+.wk-name{font-family:var(--display);font-weight:900;font-style:italic;font-size:28px;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 0 22px rgba(108,200,255,.55)}
+.wk-kicker{font-family:var(--display);letter-spacing:.24em}
+.prog b{font-family:var(--display);font-weight:900;font-size:18px}
+.wk-who{border-radius:0;border:0;border-left:2px solid rgba(140,200,255,.5);background:linear-gradient(90deg,rgba(120,190,255,.08),transparent)}
+.wk-who.full{border-left-color:var(--good);background:linear-gradient(90deg,rgba(95,243,192,.08),transparent)}
+.erow{border-top:1px solid rgba(140,200,255,.07)}
+.erow:hover{background:linear-gradient(90deg,rgba(120,190,255,.07),transparent)}
+.erow input{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-family:var(--display);font-weight:800;font-size:16px;background:rgba(0,8,22,.7);border-color:rgba(140,200,255,.22)}
+.erow input:focus{background:rgba(20,50,100,.5);box-shadow:inset 0 0 0 1px #9fe4ff,inset 0 0 18px rgba(108,200,255,.25)}
+.erow.done input{border-color:rgba(95,243,192,.3);color:#e9fff7}
+.erow .prev{font-family:var(--display);font-weight:700}
+
+/* modal, drawer, toast */
+.modal{--cut:20px;padding:28px}
+.drawer{background:linear-gradient(180deg,#0b1730,#040913);border-left:1px solid rgba(150,210,255,.35);box-shadow:-30px 0 80px rgba(0,0,0,.6)}
+.dr-head h3{font-family:var(--display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.04em}
+.toast{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);background:linear-gradient(180deg,#14284a,#0a1428);border:0;box-shadow:inset 0 0 0 1px rgba(150,210,255,.4)}
+.toast.warn{box-shadow:inset 0 0 0 1px rgba(255,107,136,.6)}
+.chart .tip{border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);background:rgba(8,18,38,.97)}
+.chart .ax{font-family:var(--display);font-weight:600}
+.nm-inp{border-radius:0}
+.foot{border-top:1px solid rgba(140,200,255,.1);padding-top:18px}
+@media (max-width:600px){.kpi .v{font-size:28px}.wk-name{font-size:21px}
+  .tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none;max-width:100%}.tabs::-webkit-scrollbar{display:none}
+  .tabs button{padding:10px 10px;letter-spacing:.08em;font-size:11px;flex:none}}
+</style>
+</head>
+<body>
+<div class="ambient"><div class="grid"></div></div>
+<div class="hero-art" id="heroArt"></div>
+<div class="frost" id="frost" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand" id="logoSlot"></div>
+    <nav class="tabs" id="tabs">
+      <button data-v="overview" class="on">Обзор</button>
+      <button data-v="compare">Сравнение</button>
+      <button data-v="entry" data-need="advisor" hidden>Въвеждане</button>
+      <button data-v="players" data-need="advisor" hidden>Играчи</button>
+      <button data-v="advisors" data-need="super" hidden>Съветници</button>
+    </nav>
+    <div class="acct" id="acct"></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <div id="wordmarkSlot" class="wordmark-slot"></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</section>
+
+<main>
+  <!-- OVERVIEW -->
+  <section class="view on" id="v-overview">
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h"><div><h2>Активност на клана</h2><div class="note">Общо качени нива всяка седмица</div></div></div>
+        <div class="chart" id="guildChart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><div><h2>Последна седмица</h2><div class="note" id="weekNote"></div></div></div>
+        <div class="movers" id="movers"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <div class="panel-h">
+        <div><h2>Класиране</h2><div class="note">Кликнете на играч за подробности</div></div>
+        <div class="seg" id="periodSeg"><button data-p="4" class="on">4 седмици</button><button data-p="8">8 седмици</button><button data-p="all">Всичко</button></div>
+      </div>
+      <div class="tablescroll"><table class="lb" id="lb"></table></div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="view" id="v-compare">
+    <div class="panel">
+      <div class="panel-h">
+        <div><h2>Сравнение</h2><div class="note">Изберете двама или повече играчи</div></div>
+        <div class="seg" id="cmpMode"><button data-m="gain" class="on">Прираст от старта</button><button data-m="level">Ниво</button><button data-m="weekly">По седмици</button></div>
+      </div>
+      <div class="picker" id="picker"></div>
+      <div class="chart" id="cmpChart" style="height:380px;margin-bottom:22px"></div>
+      <div class="vs" id="vs"></div>
+    </div>
+  </section>
+
+  <!-- ENTRY -->
+  <section class="view" id="v-entry">
+    <div class="panel">
+      <div class="wk-nav">
+        <button class="arrow" id="wkPrev" title="Предишна седмица" aria-label="Предишна седмица">‹</button>
+        <div class="wk-title">
+          <div class="wk-kicker" id="wkKicker"></div>
+          <div class="wk-name" id="wkName"></div>
+          <div class="wk-range" id="wkRange"></div>
+        </div>
+        <button class="arrow" id="wkNext" title="Следваща седмица" aria-label="Следваща седмица">›</button>
+        <div class="wk-side">
+          <div class="prog" id="wkProg"></div>
+          <button class="btn btn-g btn-sm" id="pasteOpen">Постави списък</button>
+        </div>
+      </div>
+      <div class="wk-who" id="wkWho"></div>
+      <div class="ehead"><span>Играч</span><span class="c" id="prevHead">Предишна</span><span class="c">Ниво</span><span class="c">Прираст</span><span class="w">Въведено от</span></div>
+      <div id="erows"></div>
+    </div>
+  </section>
+
+  <!-- PLAYERS -->
+  <section class="view" id="v-players">
+    <div class="panel narrow">
+      <div class="panel-h"><div><h2>Играчи</h2><div class="note">Промените се записват автоматично. Кликнете на име, за да го поправите.</div></div></div>
+      <div class="addbar"><input class="inp" id="newPlayer" placeholder="Име на нов играч" maxlength="40"><button class="btn btn-p" id="addPlayer">Добави</button></div>
+      <div id="plist"></div>
+    </div>
+  </section>
+
+  <!-- ADVISORS (superadmin) -->
+  <section class="view" id="v-advisors">
+    <div class="panel narrow">
+      <div class="panel-h"><div><h2>Съветници</h2><div class="note">Само одобрените тук могат да въвеждат нива и да менажират играчи.</div></div></div>
+      <div class="addbar">
+        <input class="inp" id="advEmail" type="email" placeholder="Gmail адрес" style="flex:1.3">
+        <input class="inp" id="advName" placeholder="Име в играта (по желание)" maxlength="30">
+        <button class="btn btn-p" id="advAdd">Добави</button>
+      </div>
+      <div id="alist"><div class="empty">Зарежда…</div></div>
+      <div class="sec-h">Резервно копие</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:6px">
+        <button class="btn btn-g btn-sm" id="bkDown">Свали data.json</button>
+        <label class="btn btn-g btn-sm" style="cursor:pointer">Възстанови от файл…<input type="file" id="bkUp" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="srcNote"></span>
+  <button class="linkbtn" id="dlCopy">Свали копие на данните</button>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ НАСТРОЙКИ – сменете тук ============ */
+const CONFIG = {
+  guildName: 'Frostborne',
+  // Картинки: сайтът взима първата, която намери. Сложете logo.png / hero.jpg / title.png в assets, за да смените.
+  logo:       ['assets/logo.png','assets/logo.webp','assets/logo.jpg','assets/logo.svg'],
+  // Голям надпис върху фона. Празен списък = без надпис (фоновата картинка вече съдържа името).
+  // За отделен надпис: ['assets/title.png','assets/title.webp','assets/title.svg']
+  title:      [],
+  background: ['assets/hero.jpg','assets/hero.webp','assets/hero.png','assets/hero.svg'],
+  snow:       true,
+
+  // Връзка с бекенда (виж README). Докато са празни, сайтът е в ДЕМО режим – нищо не се записва.
+  api:            '',   // URL на Google Apps Script, завършва на /exec
+  googleClientId: ''    // OAuth Client ID от Google Cloud, завършва на .apps.googleusercontent.com
+};
+/* ================================================= */
+
+const DEMO=!CONFIG.api||!CONFIG.googleClientId;
+const PALETTE=['#7fd8ff','#4f7dff','#b49cff','#5ff3d0','#e8f6ff','#2fb2ff','#8fa4ff','#a8f0ff','#d08cff','#3fd6b0','#6f6cff','#c9dcff'];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtL=d=>{const[y,m,dd]=d.split('-');return `${dd}.${m}.${y}`;};
+const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10);};
+const uid=()=>Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,8);
+const plural=(n,a,b)=>n===1?a:b;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+let data=null, period='4', cmpMode='gain', sortK='speed', sortD=-1, cmpSel=new Set();
+
+/* ---------- седмици (пазят се с датата на неделята) ---------- */
+const DAY=864e5;
+function parseD(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function weekEnd(s){const d=parseD(s);d.setDate(d.getDate()-((d.getDay()+6)%7)+6);return iso(d);}
+const addW=(w,n)=>{const d=parseD(w);d.setDate(d.getDate()+7*n);return iso(d);};
+const curWeek=()=>weekEnd(iso(new Date()));
+const dm=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+function weekInfo(w){
+  const end=parseD(weekEnd(w)), start=new Date(end); start.setDate(end.getDate()-6);
+  const th=new Date(start); th.setDate(start.getDate()+3); const j=new Date(th.getFullYear(),0,4);
+  const n=1+Math.round(((th-j)/DAY-3+((j.getDay()+6)%7))/7);
+  return {n,start,end,short:`${dm(start)}–${dm(end)}`};
+}
+const wkShort=w=>'С'+weekInfo(w).n;
+const wkLabel=w=>{const i=weekInfo(w);return `Седмица ${i.n} · ${i.short}`;};
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const fmtDT=s=>{if(!s)return '';const d=new Date(s);return `${dm(d)} · ${hm(d)}`;};
+
+/* ---------- данни ---------- */
+function normalize(d){
+  d=d||{};
+  d.players=(d.players||[]).map(p=>{const levels={},log={};
+    Object.entries(p.levels||{}).forEach(([w,v])=>{if(v==null||v==='')return;const k=weekEnd(w);levels[k]=+v;if(p.log&&p.log[w])log[k]=p.log[w];});
+    return {id:String(p.id||uid()),name:String(p.name||'?'),active:p.active!==false,levels,log};});
+  const ws=new Set(); d.players.forEach(p=>Object.keys(p.levels).forEach(w=>ws.add(w)));
+  d.weeks=[...ws].sort();
+  d.guild=d.guild||CONFIG.guildName;
+  return d;
+}
+/* Една промяна = една „операция“. Същата логика работи и на сървъра (Code.gs). */
+function applyOp(d,o,by,at){
+  let p=d.players.find(x=>x.id===o.pid);
+  if(o.t==='add'){if(!p)d.players.push({id:o.pid,name:o.name,active:true,levels:{},log:{}});return;}
+  if(!p) return;
+  if(o.t==='lvl'){
+    if(o.v==null){delete p.levels[o.w];delete p.log[o.w];}
+    else{if(p.levels[o.w]===o.v)return;p.levels[o.w]=o.v;p.log[o.w]={by,at};}
+    if(!d.weeks.includes(o.w)&&o.v!=null){d.weeks.push(o.w);d.weeks.sort();}
+  }
+  if(o.t==='ren') p.name=o.name;
+  if(o.t==='act') p.active=!!o.active;
+  if(o.t==='del') d.players=d.players.filter(x=>x!==p);
+}
+const byId=id=>data.players.find(p=>p.id===id);
+const color=p=>PALETTE[Math.max(0,data.players.indexOf(p))%PALETTE.length];
+const lv=(p,w)=>{const v=p.levels[w];return v==null?null:+v;};
+const active=()=>data.players.filter(p=>p.active);
+const initials=n=>String(n).trim().slice(0,2).toUpperCase();
+const avatar=p=>`<span class="av" style="background:${color(p)}">${esc(initials(p.name))}</span>`;
+
+function sample(){
+  const names=['DarkHero','Zeus_BG','Lady Volt','Мими','Ники','Captain Z','Spark','Пешо'];
+  const sp=[11,9,8,7,8,6,5,3], st=[260,235,215,190,205,120,170,150];
+  const last=addW(curWeek(),-1);
+  const weeks=[...Array(10)].map((_,i)=>addW(last,i-9));
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const admins=['Иван','Мария'];
+  const players=names.map((n,k)=>{const levels={},log={};let L=st[k];
+    weeks.forEach((w,i)=>{ if(k===5&&i<3) return; if(i===9&&k>=6) return;
+      levels[w]=L; log[w]={by:admins[i%2],at:w+'T21:'+String(10+k).padStart(2,'0')+':00'};
+      let s=sp[k]; if(k===4&&i>=4) s=1; L+=Math.max(0,Math.round(s+(rnd()-.5)*5)); });
+    return {id:'p'+k,name:n,active:true,levels,log};});
+  return {guild:CONFIG.guildName,players,updated:weeks[9]+'T21:17:00',updatedBy:'Мария'};
+}
+
+/* ---------- статистика ---------- */
+function stats(p,per){
+  const W=data.weeks, all=W.map(w=>({w,v:lv(p,w)})).filter(x=>x.v!==null);
+  const win=per&&per!=='all'?W.slice(-(+per+1)):W;
+  const pts=win.map(w=>({w,v:lv(p,w)})).filter(x=>x.v!==null);
+  const r={cur:all.length?all[all.length-1].v:null,speed:null,gain:null,last:null,prev:null,best:null,series:all};
+  if(pts.length>=2){const a=pts[0],b=pts[pts.length-1];const wk=Math.max(1,(parseD(b.w)-parseD(a.w))/6048e5);r.gain=b.v-a.v;r.speed=r.gain/wk;}
+  for(let i=1;i<all.length;i++){const d=all[i].v-all[i-1].v;if(r.best===null||d>r.best)r.best=d;}
+  const n=W.length;
+  if(n>=2&&lv(p,W[n-1])!==null&&lv(p,W[n-2])!==null) r.last=lv(p,W[n-1])-lv(p,W[n-2]);
+  if(n>=3&&lv(p,W[n-2])!==null&&lv(p,W[n-3])!==null) r.prev=lv(p,W[n-2])-lv(p,W[n-3]);
+  return r;
+}
+function status(p){
+  const s=stats(p,'all'), s4=stats(p,'4');
+  if(s.series.length<2) return {c:'b-new',t:'Нов'};
+  if(s.last===0&&(s.prev===0||s.prev===null)) return {c:'b-stop',t:'Замръзнал'};
+  const base=Math.max(s.speed||0,s4.speed||0);
+  if(s.last!==null&&base>0&&s.last>=base*1.25) return {c:'b-hot',t:'В силна форма'};
+  if(s.last!==null&&s.last<=base*0.5) return {c:'b-slow',t:'Изстива'};
+  return {c:'b-ok',t:'Стабилен'};
+}
+const delta=v=>v===null?'<span class="d-0">—</span>':v>0?`<span class="d-up">+${v}</span>`:v<0?`<span class="d-dn">${v}</span>`:'<span class="d-0">0</span>';
+
+/* ---------- branding ---------- */
+function firstImage(list,ok){
+  const tryAt=i=>{if(i>=list.length)return;const im=new Image();im.onload=()=>ok(list[i]);im.onerror=()=>tryAt(i+1);im.src=list[i];};
+  tryAt(0);
+}
+/* Виелица: 3 слоя дълбочина, пориви на вятъра, кристални снежинки и размазани едри парцали отпред. */
+function makeSnow(){
+  if(!CONFIG.snow||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const host=$('#frost'), cv=document.createElement('canvas'), ctx=cv.getContext('2d');
+  host.innerHTML=''; host.appendChild(cv);
+  let W=0,H=0;
+  function resize(){const d=Math.min(2,devicePixelRatio||1);W=host.clientWidth;H=host.clientHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
+  resize(); addEventListener('resize',resize);
+  const R=(a,b)=>a+Math.random()*(b-a);
+
+  // предварително нарисувани „спрайтове“ – бързо е дори със стотици снежинки
+  function dot(r,soft){const s=Math.ceil((r+soft)*2+4),c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d'),m=s/2,gr=g.createRadialGradient(m,m,0,m,m,r+soft);
+    gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(soft?.2:.55,'rgba(236,248,255,.9)');gr.addColorStop(1,'rgba(210,235,255,0)');g.fillStyle=gr;g.fillRect(0,0,s,s);return c;}
+  function crystal(r){const s=Math.ceil(r*2+r*1.4+4),c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d'),m=s/2;
+    g.translate(m,m);g.strokeStyle='rgba(240,250,255,.95)';g.lineCap='round';g.lineWidth=Math.max(.9,r*.11);g.shadowColor='rgba(150,215,255,.95)';g.shadowBlur=r*.7;
+    for(let k=0;k<6;k++){g.save();g.rotate(k*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-r);
+      [[.5,.3],[.75,.2],[.28,.18]].forEach(([p,l])=>{g.moveTo(0,-r*p);g.lineTo(-r*l,-r*(p+l*.8));g.moveTo(0,-r*p);g.lineTo(r*l,-r*(p+l*.8));});
+      g.stroke();g.restore();}
+    g.fillStyle='#fff';g.beginPath();g.arc(0,0,r*.12,0,7);g.fill();return c;}
+  const S={far:[dot(1,.2),dot(1.3,.3),dot(1.7,.5)],mid:[dot(2.2,.6),dot(2.8,.9),dot(3.4,1.2)],cry:[crystal(5),crystal(7),crystal(9)],near:[dot(6,6),dot(9,9),dot(12,13)]};
+
+  const P=[];
+  function spawn(p,init){
+    const L=p.layer;
+    p.z=L==='far'?R(.25,.45):L==='mid'?R(.55,.85):L==='cry'?R(.7,1):R(1.2,1.8);
+    p.img=S[L][Math.random()*S[L].length|0];
+    p.x=init?R(-50,W+50):R(-W*.35,W+50);           // вятърът духа надясно – подаваме отляво
+    p.y=init?R(-20,H):R(-60,-10);
+    p.vx=0; p.fall=R(45,85)*p.z*(L==='near'?1.4:1);
+    p.sw=R(.4,1.4); p.ph=R(0,6.28); p.amp=R(6,22)*p.z;
+    p.a=L==='near'?R(.3,.55):L==='far'?R(.55,.9):R(.75,1);
+    p.rot=R(0,6.28); p.spin=R(-1.2,1.2); return p;}
+  const n=f=>Math.round(f*Math.min(1.6,Math.max(.45,W/1400)));
+  [['far',280],['mid',140],['cry',34],['near',14]].forEach(([layer,c])=>{for(let i=0;i<n(c);i++)P.push(spawn({layer},true));});
+  P.sort((a,b)=>a.z-b.z);
+
+  let t0=performance.now(), t=0, on=true;
+  document.addEventListener('visibilitychange',()=>{on=document.visibilityState==='visible';if(on){t0=performance.now();requestAnimationFrame(frame);}});
+  // Вятър без шаблон: пориви по случаен график и със случайна сила, понякога обръща посоката.
+  const Wd={cur:120,target:120,next:0,rate:1};
+  function wind(t,dt){
+    if(t>=Wd.next){
+      const r=Math.random();
+      Wd.target=r<.12?R(-160,-40)            // рязко обръщане
+               :r<.45?R(320,620)             // силен порив
+               :R(60,260);                   // обичаен вятър
+      Wd.rate=R(.6,3.2); Wd.next=t+R(.5,3.5);
+    }
+    Wd.cur+=(Wd.target-Wd.cur)*Math.min(1,dt*Wd.rate);
+    const flutter=Math.sin(t*2.3)*30+Math.sin(t*5.1+1)*18;   // бързо потрепване
+    const w=Wd.cur+flutter;
+    return {w, g:Math.min(1,Math.max(0,(Math.abs(w)-140)/420))};}
+  function frame(now){
+    if(!on) return;
+    const dt=Math.min(.05,(now-t0)/1000); t0=now; t+=dt;
+    if(scrollY<H){
+      const {w,g}=wind(t,dt);
+      ctx.clearRect(0,0,W,H);
+      // снежна мъгла при силен порив
+      if(g>.08){const x=((t*Math.abs(w)*.6)%(W*2))-W*.5, gr=ctx.createRadialGradient(x,H*.45,0,x,H*.45,W*.55);
+        gr.addColorStop(0,`rgba(200,230,255,${(g*.10).toFixed(3)})`);gr.addColorStop(1,'rgba(200,230,255,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);}
+      for(const p of P){
+        // вихри: посоката зависи от мястото и времето, затова съседни снежинки се движат различно
+        const tx=Math.sin(p.y*.012+t*1.7+p.ph)*Math.cos(p.x*.006-t*.9), ty=Math.cos(p.x*.011+t*1.3)*Math.sin(p.y*.007+t*.8+p.ph);
+        p.vx+=(w*p.z+tx*(90+g*160)*p.z-p.vx)*Math.min(1,dt*(2.2+p.z));
+        p.x+=(p.vx+Math.cos(t*p.sw+p.ph)*p.amp)*dt;
+        p.y+=(p.fall*(1+g*.8)+ty*(40+g*110)*p.z+Math.sin(t*p.sw*1.7+p.ph)*p.amp*.3)*dt;
+        p.rot+=p.spin*dt*(1+g*3);
+        if(p.y>H+40||p.x>W+80||(p.x<-80&&w<0)||p.x<-W*.6||p.y<-200){spawn(p,false);if(w<0)p.x=R(0,W*1.4);continue;}
+        const img=p.img, s=img.width;
+        ctx.globalAlpha=p.a;
+        if(p.layer==='cry'||(p.layer==='near'&&g>.3)){
+          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.layer==='cry'?p.rot:Math.atan2(p.fall,p.vx)-Math.PI/2);
+          if(p.layer==='near') ctx.scale(1,1+g*.9);         // при силен вятър близките парцали се размазват в движение
+          ctx.drawImage(img,-s/2,-s/2);ctx.restore();
+        } else ctx.drawImage(img,p.x-s/2,p.y-s/2);
+      }
+      ctx.globalAlpha=1;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('scroll',()=>$('.top').classList.toggle('scrolled',scrollY>40),{passive:true});
+function setupBrand(){
+  const name=data.guild||CONFIG.guildName; document.title=name+' · Прогрес';
+  firstImage(CONFIG.logo,src=>$('#logoSlot').innerHTML=`<img class="logo" src="${src}" alt="${esc(name)}">`);
+  document.body.classList.toggle('no-title',!CONFIG.title.length);
+  firstImage(CONFIG.title,src=>$('#wordmarkSlot').innerHTML=`<img class="wordmark" src="${src}" alt="${esc(name)}">`);
+  firstImage(CONFIG.background,src=>$('#heroArt').style.backgroundImage=`url("${src}")`);
+}
+
+/* ---------- KPIs ---------- */
+function renderKpis(){
+  const A=active(), W=data.weeks, n=W.length;
+  const cur=A.map(p=>stats(p).cur).filter(v=>v!==null);
+  const avgL=cur.length?Math.round(cur.reduce((a,b)=>a+b,0)/cur.length):'—';
+  const lastGain=n>=2?A.reduce((a,p)=>{const s=stats(p);return a+(s.last>0?s.last:0);},0):null;
+  const stopped=A.filter(p=>status(p).t==='Замръзнал').length;
+  $('#kpis').innerHTML=`
+    <div class="kpi"><div class="k">Активни играчи</div><div class="v">${A.length}</div><div class="s">${n} ${plural(n,'седмица','седмици')} история</div></div>
+    <div class="kpi"><div class="k">Средно ниво</div><div class="v">${avgL}</div><div class="s">${n?'към '+fmtL(W[n-1]):''}</div></div>
+    <div class="kpi"><div class="k">Нива последната седмица</div><div class="v" style="color:var(--accent)">${lastGain===null?'—':'+'+lastGain}</div><div class="s">${n?wkLabel(W[n-1]):'общо за клана'}</div></div>
+    <div class="kpi"><div class="k">Замръзнали</div><div class="v" style="color:${stopped?'var(--bad)':'var(--good)'}">${stopped}</div><div class="s">без нито едно ниво 2 седм.</div></div>`;
+}
+
+/* ---------- графики (SVG, без външни библиотеки) ---------- */
+function niceScale(min,max,count=5){
+  if(min===max){min-=1;max+=1;}
+  const raw=(max-min)/count, mag=10**Math.floor(Math.log10(raw)), nr=raw/mag;
+  const step=(nr<1.5?1:nr<3?2:nr<7?5:10)*mag, lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step, ticks=[];
+  for(let v=lo;v<=hi+step/2;v+=step) ticks.push(Math.round(v*1e6)/1e6);
+  return {lo,hi,ticks};
+}
+function smoothPath(p){
+  if(p.length===1) return `M${p[0][0]},${p[0][1]}`;
+  let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c,t=.17;
+    d+=` C${(b[0]+(c[0]-a[0])*t).toFixed(1)},${(b[1]+(c[1]-a[1])*t).toFixed(1)} ${(c[0]-(e[0]-b[0])*t).toFixed(1)},${(c[1]-(e[1]-b[1])*t).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`;}
+  return d;
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>{if(e.target._o)drawChart(e.target,e.target._o);}));
+function drawChart(el,o){
+  el._o=o; ro.observe(el);
+  const W=el.clientWidth,H=el.clientHeight; if(!W) return;
+  const L=o.labels,n=L.length, vals=o.series.flatMap(s=>s.data).filter(v=>v!=null);
+  if(!n||!vals.length){el.innerHTML=`<div class="empty">${o.empty||'Няма достатъчно данни за графика.'}</div>`;return;}
+  const pad={l:44,r:12,t:12,b:30}, iw=W-pad.l-pad.r, ih=H-pad.t-pad.b, id=el.id;
+  const hasBar=o.series.some(s=>(s.kind||o.type)==='bar');
+  let mn=Math.min(...vals),mx=Math.max(...vals);
+  if(hasBar||o.zero){mn=Math.min(0,mn);mx=Math.max(0,mx);} else {const pd=(mx-mn)*.08||1;mn-=pd;mx+=pd;}
+  const sc=niceScale(mn,mx,5), y=v=>pad.t+ih-(v-sc.lo)/(sc.hi-sc.lo)*ih, band=iw/n, x=i=>pad.l+band*i+band/2;
+  let s=`<svg width="${W}" height="${H}"><defs>`;
+  o.series.forEach((se,k)=>{s+=`<linearGradient id="g${id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${se.color}" stop-opacity="${se.fillOp??.28}"/><stop offset="1" stop-color="${se.color}" stop-opacity="0"/></linearGradient>`;});
+  s+=`<linearGradient id="hl${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#a6ecff"/></linearGradient>
+      <filter id="gl${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  sc.ticks.forEach(t=>{const yy=y(t).toFixed(1);s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,${t===0&&hasBar?.18:.05})"/><text x="${pad.l-10}" y="${+yy+4}" text-anchor="end" class="ax">${t}</text>`;});
+  const every=Math.ceil(n/Math.max(1,Math.floor(iw/58)));
+  L.forEach((l,i)=>{if(i%every===0||i===n-1)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" class="ax">${l}</text>`;});
+  s+=`<rect class="hb" y="${pad.t}" height="${ih}" width="${band}" rx="10" fill="rgba(255,255,255,.04)" style="opacity:0"/>`;
+  const bars=o.series.filter(se=>(se.kind||o.type)==='bar'), lines=o.series.filter(se=>(se.kind||o.type)!=='bar');
+  const gap=3, bw=Math.min(30,(band*.72-gap*(bars.length-1))/Math.max(1,bars.length));
+  bars.forEach((se,k)=>se.data.forEach((v,i)=>{if(v==null)return;
+    const x0=x(i)+(k-(bars.length-1)/2)*(bw+gap)-bw/2, y0=y(Math.max(0,v)), h=Math.max(2,y(Math.min(0,v))-y0);
+    const f=se.highlightLast?(i===n-1?`url(#hl${id})`:'rgba(255,255,255,.11)'):se.color;
+    s+=`<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(7,bw/3).toFixed(1)}" fill="${f}" ${se.highlightLast&&i===n-1?`filter="url(#gl${id})"`:''}/>`;}));
+  lines.forEach(se=>{const gi=o.series.indexOf(se), pts=se.data.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean); if(!pts.length)return;
+    const d=smoothPath(pts);
+    if(se.fill&&pts.length>1) s+=`<path d="${d} L${pts.at(-1)[0]},${pad.t+ih} L${pts[0][0]},${pad.t+ih}Z" fill="url(#g${id}${gi})"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||3}" stroke-linecap="round" stroke-linejoin="round"${se.dash?` stroke-dasharray="${se.dash}"`:''}/>`;
+    if(!se.noDots){pts.forEach((p,j)=>s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${j===pts.length-1?5:3.2}" fill="${se.color}" stroke="#06070c" stroke-width="2"/>`);}
+  });
+  s+=`</svg><div class="tip"></div>`;
+  el.innerHTML=s;
+  const svg=el.querySelector('svg'), hb=el.querySelector('.hb'), tip=el.querySelector('.tip');
+  const hide=()=>{hb.style.opacity=0;tip.style.opacity=0;};
+  el.onpointermove=el.onpointerdown=e=>{
+    const r=svg.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-pad.l)/band);
+    if(i<0||i>=n) return hide();
+    const rows=o.series.map(se=>({se,v:se.data[i]})).filter(q=>q.v!=null).sort((a,b)=>b.v-a.v);
+    if(!rows.length) return hide();
+    hb.setAttribute('x',pad.l+band*i); hb.style.opacity=1;
+    tip.innerHTML=`<div class="tt">${o.tipTitle?o.tipTitle(L[i],i):L[i]}</div>`+rows.map(q=>`<div class="tr"><span class="sq" style="background:${q.se.color}"></span>${esc(q.se.name)}<b>${o.fmt?o.fmt(q.v):q.v}</b></div>`).join('');
+    tip.style.opacity=1; const tw=tip.offsetWidth; let left=x(i)+band/2+8; if(left+tw>W) left=x(i)-band/2-tw-8; tip.style.left=Math.max(0,left)+'px'; tip.style.top=pad.t+'px';
+  };
+  el.onpointerleave=hide;
+}
+
+/* ---------- обзор ---------- */
+function renderGuildChart(){
+  const W=data.weeks;
+  const gains=W.map((w,i)=>{if(!i)return null;let s=0,any=false;active().forEach(p=>{const a=lv(p,W[i-1]),b=lv(p,w);if(a!==null&&b!==null){s+=Math.max(0,b-a);any=true;}});return any?s:null;}).slice(1);
+  drawChart($('#guildChart'),{type:'bar',labels:W.slice(1).map(wkShort),series:[{name:'Целият клан',color:'#7fd8ff',data:gains,highlightLast:true}],
+    fmt:v=>'+'+v+' нива',tipTitle:(l,i)=>wkLabel(W[i+1]),empty:'Нужни са поне 2 седмици.'});
+}
+function renderMovers(){
+  const W=data.weeks,n=W.length, A=active();
+  $('#weekNote').textContent=n>=2?`${wkLabel(W[n-1])} спрямо седмица ${weekInfo(W[n-2]).n}`:'Нужни са поне 2 седмици';
+  if(n<2){$('#movers').innerHTML='<div class="empty">Въведете поне две седмици.</div>';return;}
+  const L=A.map(p=>({p,s:stats(p)})).filter(x=>x.s.last!==null).sort((a,b)=>b.s.last-a.s.last);
+  if(!L.length){$('#movers').innerHTML='<div class="empty">Няма данни за последната седмица.</div>';return;}
+  const best=L[0], worst=L[L.length-1];
+  const hot=A.filter(p=>status(p).t==='В силна форма').length, stop=A.filter(p=>status(p).t==='Замръзнал');
+  const row=(tag,x,val,col)=>`<div class="mover" data-id="${x.p.id}">${avatar(x.p)}<div><div class="tag">${tag}</div><div style="font-weight:700">${esc(x.p.name)}</div></div><div class="big" style="color:${col}">${val}</div></div>`;
+  $('#movers').innerHTML=row('Най-много нива',best,'+'+best.s.last,'var(--accent)')+
+    (L.length>1?row('Най-малко нива',worst,(worst.s.last>0?'+':'')+worst.s.last,'var(--bad)'):'')+
+    `<div class="mover" style="cursor:default"><div style="flex:1"><div class="tag">Форма</div><div style="font-weight:600">${hot} в силна форма · ${stop.length} ${plural(stop.length,'замръзнал','замръзнали')}</div>${stop.length?`<div style="color:var(--muted);font-size:13px;margin-top:2px">${stop.map(p=>esc(p.name)).join(', ')}</div>`:''}</div></div>`;
+}
+function spark(p){
+  const s=stats(p).series.slice(-10); if(s.length<2) return '<svg width="90" height="28"></svg>';
+  const vs=s.map(x=>x.v), mn=Math.min(...vs), mx=Math.max(...vs), r=mx-mn||1, c=color(p);
+  const pts=vs.map((v,i)=>[i/(vs.length-1)*88+1,26-(v-mn)/r*22]);
+  const d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' '), gid='sg'+p.id;
+  return `<svg width="90" height="28" viewBox="0 0 90 28"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L89 28 L1 28Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="2.6" fill="${c}"/></svg>`;
+}
+function renderBoard(){
+  const rows=active().map(p=>({p,...stats(p,period),st:status(p)}));
+  const val=(r,k)=>k==='name'?r.p.name.toLowerCase():(r[k]??-1e9);
+  rows.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return(x>y?1:x<y?-1:0)*sortD;});
+  const mx=Math.max(1,...rows.map(r=>r.speed||0));
+  const H=(k,t,cls='')=>`<th class="${cls}${sortK===k?' s':''}" data-k="${k}">${t}${sortK===k?(sortD<0?' ↓':' ↑'):''}</th>`;
+  if(!rows.length){$('#lb').innerHTML='<tr><td class="empty">Още няма играчи.</td></tr>';return;}
+  $('#lb').innerHTML=`<thead><tr><th>#</th>${H('name','Играч')}${H('cur','Ниво','r')}<th>Тренд</th>${H('speed','Скорост / седм.')}${H('last','Последна','r')}${H('gain','Прираст','r')}<th>Статус</th></tr></thead><tbody>`+
+    rows.map((r,i)=>`<tr data-id="${r.p.id}" class="${i<3&&sortD<0&&sortK!=='name'?'top'+(i+1):''}"><td class="rank"><span class="rk">${String(i+1).padStart(2,'0')}</span></td>
+      <td><div class="pl">${avatar(r.p)}${esc(r.p.name)}</div></td>
+      <td class="r num">${r.cur??'—'}</td><td>${spark(r.p)}</td>
+      <td><div class="speedbar"><div class="t"><div class="f" style="width:${(r.speed||0)/mx*100}%;background:linear-gradient(90deg,${color(r.p)}66,${color(r.p)})"></div></div><span class="num" style="min-width:34px;text-align:right">${r.speed===null?'—':r.speed.toFixed(1)}</span></div></td>
+      <td class="r">${delta(r.last)}</td><td class="r">${delta(r.gain)}</td>
+      <td><span class="badge ${r.st.c}">${r.st.t}</span></td></tr>`).join('')+'</tbody>';
+}
+
+/* ---------- сравнение ---------- */
+function renderCompare(){
+  $('#picker').innerHTML=active().map(p=>`<button class="pick ${cmpSel.has(p.id)?'on':''}" style="--pc:${color(p)}" data-id="${p.id}">${avatar(p)}${esc(p.name)}</button>`).join('');
+  const S=active().filter(p=>cmpSel.has(p.id));
+  $('#vs').innerHTML=S.length?S.slice(0,6).map(p=>{const s=stats(p,'all'),s4=stats(p,'4'),st=status(p);
+    return `<div class="vs-card" style="--pc:${color(p)}"><div class="n">${avatar(p)}${esc(p.name)}<span class="badge ${st.c}" style="margin-left:auto">${st.t}</span></div>
+      <div class="lv">${s.cur??'—'}</div><div style="color:var(--muted);font-size:13px;margin-bottom:10px">текущо ниво</div>
+      <div class="row"><span>Скорост (4 седм.)</span><b>${s4.speed===null?'—':s4.speed.toFixed(1)}</b></div>
+      <div class="row"><span>Скорост (всичко)</span><b>${s.speed===null?'—':s.speed.toFixed(1)}</b></div>
+      <div class="row"><span>Най-добра седмица</span><b>${s.best===null?'—':'+'+s.best}</b></div></div>`;}).join(''):'<div class="empty" style="grid-column:1/-1">Изберете играчи отгоре.</div>';
+  const W=data.weeks;
+  const ds=S.map(p=>{let d;
+    if(cmpMode==='level') d=W.map(w=>lv(p,w));
+    else if(cmpMode==='weekly') d=W.map((w,i)=>{if(!i)return null;const a=lv(p,W[i-1]),b=lv(p,w);return a===null||b===null?null:b-a;});
+    else {const f=W.map(w=>lv(p,w)).find(v=>v!==null);d=W.map(w=>lv(p,w)===null?null:lv(p,w)-f);}
+    return {name:p.name,color:color(p),data:d,fill:cmpMode!=='weekly'&&S.length<=3,fillOp:S.length>1?.14:.3};});
+  drawChart($('#cmpChart'),{type:cmpMode==='weekly'?'bar':'line',labels:W.map(wkShort),series:ds,zero:cmpMode==='gain',tipTitle:(l,i)=>wkLabel(W[i]),
+    empty:'Кликнете на имената отгоре, за да ги сравните.',fmt:v=>(cmpMode!=='level'&&v>0?'+':'')+v});
+}
+
+/* ---------- детайли за играч ---------- */
+function openPlayer(id){
+  const p=byId(id); if(!p) return;
+  const s=stats(p,'all'), s4=stats(p,'4'), st=status(p), c=color(p);
+  const rank=active().map(x=>({x,v:stats(x,'4').speed??-1})).sort((a,b)=>b.v-a.v).findIndex(o=>o.x===p)+1;
+  $('#drawer').innerHTML=`<button class="btn-x close" id="drClose" aria-label="Затвори">✕</button>
+    <div class="dr-head">${avatar(p)}<div><h3>${esc(p.name)}</h3><span class="badge ${st.c}">${st.t}</span></div></div>
+    <div class="dr-stats">
+      <div><div class="k">Ниво</div><div class="v">${s.cur??'—'}</div></div>
+      <div><div class="k">Скорост 4с</div><div class="v" style="color:${c}">${s4.speed===null?'—':s4.speed.toFixed(1)}</div></div>
+      <div><div class="k">Място</div><div class="v">${rank||'—'}<span style="font-size:13px;color:var(--muted)"> / ${active().length}</span></div></div>
+      <div><div class="k">Последна</div><div class="v">${delta(s.last)}</div></div>
+      <div><div class="k">Най-добра</div><div class="v">${s.best===null?'—':'+'+s.best}</div></div>
+      <div><div class="k">Общо</div><div class="v">${delta(s.gain)}</div></div>
+    </div>
+    <div class="tag" style="margin-bottom:10px">Нива по седмици срещу средното за клана</div>
+    <div class="chart" id="drChart" style="height:240px"></div>
+    <button class="btn btn-g" id="drCmp" style="margin-top:20px;width:100%">Сравни с други →</button>`;
+  const W=data.weeks;
+  const mine=W.map((w,i)=>{if(!i)return null;const a=lv(p,W[i-1]),b=lv(p,w);return a===null||b===null?null:b-a;}).slice(1);
+  const avg=W.map((w,i)=>{if(!i)return null;const g=active().map(x=>{const a=lv(x,W[i-1]),b=lv(x,w);return a===null||b===null?null:b-a;}).filter(v=>v!==null);return g.length?+(g.reduce((a,b)=>a+b,0)/g.length).toFixed(1):null;}).slice(1);
+  $('#scrim').classList.add('on');$('#drawer').classList.add('on');
+  drawChart($('#drChart'),{type:'bar',labels:W.slice(1).map(wkShort),tipTitle:(l,i)=>wkLabel(W[i+1]),fmt:v=>(v>0?'+':'')+v,series:[
+    {name:p.name,color:c,data:mine},{name:'Средно за клана',color:'#c9dcff',kind:'line',data:avg,dash:'5 6',width:2,noDots:true}]});
+  $('#drClose').onclick=closePlayer;
+  $('#drCmp').onclick=()=>{cmpSel.add(p.id);closePlayer();go('compare');};
+}
+function closePlayer(){$('#scrim').classList.remove('on');$('#drawer').classList.remove('on');}
+
+/* =====================================================================
+   ВХОД (Google) и АВТОМАТИЧЕН ЗАПИС
+   ===================================================================== */
+let me=null;            // {email,name,picture,role:'super'|'advisor'|'none'}
+let idToken=null, tokenExp=0;
+let sync='ok';
+const SYNC_TXT={ok:'Всичко е записано',saving:'Записва…',error:'Няма връзка · опитва пак',auth:'Влез отново, за да запише',demo:'Демо · нищо не се пази'};
+const canEdit=()=>me&&(me.role==='advisor'||me.role==='super');
+
+function renderAcct(){
+  if(!me){$('#acct').innerHTML=`<button class="login" id="loginBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Вход за съветници</span></button>`;return;}
+  const pic=me.picture?`<img src="${esc(me.picture)}" alt="" referrerpolicy="no-referrer">`:`<span class="av" style="background:#7fd8ff">${esc(initials(me.name))}</span>`;
+  $('#acct').innerHTML=`<button class="chip" id="chip" data-s="${sync}">${pic}<span class="txt"><span class="nm">${esc(me.name)}</span><span class="st">${SYNC_TXT[sync]}</span></span></button>
+    <div class="menu" id="acctMenu"><div class="m-h"><b>${esc(me.name)}</b>${esc(me.email)}<br><span class="role">${me.role==='super'?'Суперадмин':'Съветник'}</span></div><button id="logoutBtn">Изход</button></div>`;
+}
+function setSync(s){sync=s;const c=$('#chip');if(c){c.dataset.s=s;c.querySelector('.st').textContent=SYNC_TXT[s];c.title=SYNC_TXT[s];}}
+function updateTabs(){
+  $$('#tabs [data-need]').forEach(b=>b.hidden=!(me&&(b.dataset.need==='super'?me.role==='super':canEdit())));
+  const cur=$('#tabs button.on');
+  if(cur&&cur.hidden) go('overview');
+}
+$('#acct').addEventListener('click',e=>{
+  if(e.target.closest('#loginBtn')) return openLogin();
+  if(e.target.closest('#chip')){ if(sync==='auth') return openLogin(); $('#acctMenu').classList.toggle('on'); return; }
+  if(e.target.closest('#logoutBtn')) logout();
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#acct'))$('#acctMenu')?.classList.remove('on');});
+
+/* ----- модален прозорец ----- */
+function openModal(html){$('#modal').innerHTML=`<button class="btn-x x" data-close aria-label="Затвори">✕</button>`+html;$('#modalWrap').classList.add('on');}
+function closeModal(){$('#modalWrap').classList.remove('on');}
+$('#modalWrap').addEventListener('click',e=>{if(e.target===$('#modalWrap')||e.target.closest('[data-close]'))closeModal();});
+
+/* ----- Google вход ----- */
+let gReady=null;
+function loadGoogle(){
+  if(DEMO) return Promise.resolve(false);
+  if(gReady) return gReady;
+  gReady=new Promise(res=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+    s.onload=()=>{google.accounts.id.initialize({client_id:CONFIG.googleClientId,callback:onCredential,auto_select:true,cancel_on_tap_outside:true});res(true);};
+    s.onerror=()=>res(false);document.head.appendChild(s);});
+  return gReady;
+}
+async function openLogin(){
+  if(DEMO){
+    openModal(`<h3>Демо режим</h3><p class="mnote">Сайтът още не е свързан с Google (вижте README – стъпка „Свързване“). Можете да пробвате всичко като суперадмин – промените остават само докато страницата е отворена.</p>
+      <div class="acts"><button class="btn btn-g" data-close>Отказ</button><button class="btn btn-p" id="demoIn">Влез в демо режим</button></div>`);
+    $('#demoIn').onclick=()=>{closeModal();signedIn({email:'demo@frostborne',name:'Демо съветник',picture:'',role:'super'});};
+    return;
+  }
+  openModal(`<h3>Вход за съветници</h3><p class="mnote">Влезте с Google профила си. Въвеждат само съветници, одобрени от суперадмина – ако още нямате достъп, след входа ще можете да го поискате.</p><div class="gbtn" id="gbtn"><span class="note">Зарежда…</span></div>`);
+  const ok=await loadGoogle();
+  if(!ok){$('#gbtn').innerHTML='<span class="failed">Google входът не се зареди. Проверете връзката и опитайте пак.</span>';return;}
+  $('#gbtn').innerHTML='';
+  google.accounts.id.renderButton($('#gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',locale:'bg'});
+}
+function jwtPayload(t){const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));}
+async function onCredential(resp){
+  idToken=resp.credential; tokenExp=jwtPayload(idToken).exp*1000;
+  try{
+    const r=await call('me');
+    if(r.user.role==='none'){ showNoAccess(r.user); return; }
+    closeModal(); signedIn(r.user);
+  }catch(e){toast('Входът не успя: '+e.message,true);}
+}
+function showNoAccess(u){
+  me=null; renderAcct();
+  openModal(`<h3>Още нямате достъп</h3><p class="mnote">Влязохте като <b>${esc(u.email)}</b>, но този профил не е одобрен за съветник. Поискайте достъп – суперадминът ще види заявката.</p>
+    <div class="acts"><button class="btn btn-g" data-close>Затвори</button><button class="btn btn-p" id="reqAcc">Поискай достъп</button></div>`);
+  $('#reqAcc').onclick=async()=>{try{await call('request');$('#modal').innerHTML=`<button class="btn-x x" data-close>✕</button><h3>Заявката е изпратена</h3><p class="mnote">Когато суперадминът ви одобри, влезте отново.</p>`;}catch(e){toast(e.message,true);}};
+}
+function signedIn(u){
+  const was=sync; me=u; renderAcct(); updateTabs();
+  setSync(DEMO?'demo':(queue.length?'saving':'ok'));
+  if(was==='auth'||queue.length) flush();
+  else toast(`Здравейте, ${u.name}! Вече можете да въвеждате.`);
+  if(!$('#v-overview').classList.contains('on')) refreshViews();
+}
+function logout(){
+  if((queue.length||inflight)&&!confirm('Има незаписани промени. Да изляза ли все пак?'))return;
+  if(!DEMO&&window.google) google.accounts.id.disableAutoSelect();
+  me=null; idToken=null; queue=[]; renderAcct(); updateTabs(); toast('Излязохте.');
+}
+
+/* ----- връзка със сървъра ----- */
+class AuthError extends Error{}
+async function call(action,payload={}){
+  if(DEMO) return demoServer(action,payload);
+  if(!idToken||Date.now()>tokenExp-60e3) throw new AuthError('Сесията изтече');
+  let r;
+  try{ r=await fetch(CONFIG.api,{method:'POST',body:JSON.stringify({action,token:idToken,...payload})}); }
+  catch(e){ throw new Error('Няма връзка'); }
+  const j=await r.json();
+  if(j.error==='auth'){idToken=null;throw new AuthError('Сесията изтече');}
+  if(j.error==='forbidden') throw new Error('Нямате права за това.');
+  if(j.error) throw new Error(j.error);
+  return j;
+}
+async function fetchData(){
+  if(DEMO) return clone(demo.data);
+  const r=await fetch(CONFIG.api+'?a=data&t='+Date.now(),{cache:'no-store'});
+  return await r.json();
+}
+
+/* ----- опашка от промени: всяка клетка се записва сама, без бутон „Запиши“ ----- */
+let queue=[], inflight=null, flushT=null;
+const pendOps=()=>[...(inflight||[]),...queue];
+const isPend=(pid,w)=>pendOps().some(o=>o.t==='lvl'&&o.pid===pid&&o.w===w);
+function push(...ops){
+  const at=new Date().toISOString();
+  ops.forEach(o=>{applyOp(data,o,me.name,at);queue.push(o);});
+  setSync('saving'); clearTimeout(flushT); flushT=setTimeout(flush,500);
+  refreshViews();
+}
+async function flush(){
+  if(inflight||!queue.length) return;
+  if(!DEMO&&(!idToken||Date.now()>tokenExp-60e3)){ needAuth(); return; }
+  inflight=queue.splice(0); setSync('saving');
+  try{
+    const r=await call('ops',{ops:inflight});
+    const sent=inflight; inflight=null;
+    data=normalize(r.data); const at=new Date().toISOString();
+    queue.forEach(o=>applyOp(data,o,me.name,at));         // промени, направени докато е записвало
+    (r.notes||[]).forEach(n=>toast(`Внимание: ${n.name} (${wkShort(n.w)}) вече беше въведен от ${n.by||'друг'} – ${n.was}. Заменено с ${n.now}.`,true));
+    setSync(DEMO?'demo':queue.length?'saving':'ok');
+    if(queue.length) flushT=setTimeout(flush,200);
+    refreshViews();
+  }catch(e){
+    queue=inflight.concat(queue); inflight=null;
+    if(e instanceof AuthError) needAuth();
+    else { setSync('error'); flushT=setTimeout(flush,6000); }
+    refreshViews();
+  }
+}
+function needAuth(){
+  setSync('auth');
+  if(window.google) google.accounts.id.prompt(n=>{ if(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()) toast('Сесията изтече – натиснете името си горе вдясно и влезте отново. Промените ви чакат.',true); });
+}
+addEventListener('beforeunload',e=>{if(queue.length||inflight){e.preventDefault();e.returnValue='';}});
+
+/* ----- периодично опресняване: всички съветници виждат какво е въвел другият ----- */
+async function pull(){
+  if(DEMO||queue.length||inflight||document.visibilityState!=='visible') return;
+  const f=document.activeElement; if(f&&f.closest&&f.closest('#erows,#plist')) return;
+  try{const d=await fetchData(); if(d&&d.updated!==data.updated){data=normalize(d);refreshViews();}}catch(e){}
+}
+setInterval(pull,40000);
+document.addEventListener('visibilitychange',pull);
+
+/* ----- демо „сървър“ (само в паметта) ----- */
+const demo={data:null,adv:{
+  advisors:{'ivan@example.com':{name:'Иван',at:'2026-10-02T10:00:00Z'},'maria@example.com':{name:'Мария',at:'2026-10-05T18:30:00Z'}},
+  requests:{'georgi.hz@example.com':{name:'Георги',at:new Date(Date.now()-36e5*5).toISOString()}}}};
+function demoServer(action,p){
+  const A=demo.adv;
+  if(action==='me') return {user:me};
+  if(action==='ops'){const at=new Date().toISOString(),notes=[];
+    p.ops.forEach(o=>applyOp(demo.data,clone(o),me.name,at)); demo.data.updated=at; demo.data.updatedBy=me.name;
+    return {ok:true,data:clone(demo.data),notes};}
+  if(action==='advisors') return {super:me.email,superName:me.name,...clone(A)};
+  if(action==='approve'){A.advisors[p.email]={name:A.requests[p.email]?.name||p.email,at:new Date().toISOString()};delete A.requests[p.email];}
+  if(action==='reject') delete A.requests[p.email];
+  if(action==='remove') delete A.advisors[p.email];
+  if(action==='addAdvisor') A.advisors[p.email]={name:p.name||p.email.split('@')[0],at:new Date().toISOString()};
+  if(action==='setName'&&A.advisors[p.email]) A.advisors[p.email].name=p.name;
+  if(action==='import'){demo.data=clone(p.data);return {ok:true,data:clone(demo.data)};}
+  return {super:me.email,superName:me.name,...clone(A)};
+}
+
+/* =====================================================================
+   ВЪВЕЖДАНЕ
+   ===================================================================== */
+let selWeek=null, entryKey='';
+function weekStats(w){
+  const A=active(), has=A.filter(p=>lv(p,w)!==null);
+  const logs=A.map(p=>p.log?.[w]).filter(Boolean);
+  const by={}; logs.forEach(l=>by[l.by]=(by[l.by]||0)+1);
+  const last=logs.sort((a,b)=>a.at<b.at?1:-1)[0]||null;
+  return {total:A.length,count:has.length,by,last};
+}
+function defaultWeek(){
+  const cur=curWeek(), prev=addW(cur,-1), wd=(new Date().getDay()+6)%7;
+  if(wd<=2){const s=weekStats(prev);if(s.count<s.total)return prev;}   // пон–ср: обикновено се въвежда току-що приключилата седмица
+  return cur;
+}
+const minWeek=()=>{const lim=addW(curWeek(),-12), f=data.weeks[0];return f&&f<lim?f:lim;};
+function prevLevel(p,w){const ws=data.weeks.filter(x=>x<w);for(let i=ws.length-1;i>=0;i--){const v=lv(p,ws[i]);if(v!==null)return v;}return null;}
+
+function renderWeekHead(){
+  const w=selWeek, i=weekInfo(w), s=weekStats(w), cur=curWeek(), back=Math.round((parseD(cur)-parseD(w))/6048e5);
+  $('#wkKicker').textContent=back===0?'Тази седмица · още тече':back===1?'Миналата седмица':`Преди ${back} седмици`;
+  $('#wkName').textContent='Седмица '+i.n;
+  $('#wkRange').textContent=`понеделник ${dm(i.start)} – неделя ${dm(i.end)}.${i.end.getFullYear()}`;
+  $('#wkPrev').disabled=w<=minWeek(); $('#wkNext').disabled=w>=cur;
+  const pct=s.total?Math.round(s.count/s.total*100):0, full=s.total&&s.count>=s.total;
+  $('#wkProg').className='prog'+(full?' full':'');
+  $('#wkProg').innerHTML=`<b>${s.count}</b> от ${s.total} попълнени<div class="bar"><i style="width:${pct}%"></i></div>`;
+  const names=Object.entries(s.by).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<b>${esc(n)}</b> (${c})`);
+  const list=names.length>1?names.slice(0,-1).join(', ')+' и '+names.at(-1):names[0];
+  const who=$('#wkWho'); who.classList.toggle('full',!!full);
+  who.innerHTML=!s.count?'Още никой не е въвеждал нива за тази седмица.'
+    :(full?'<span class="ok">✓ Седмицата е попълнена изцяло.</span> ':'')+(list?`Въвеждали: ${list}`:'Въведено по-рано')+(s.last?` · последна промяна ${fmtDT(s.last.at)}`:'')+(full?' · Променяйте само ако има грешка.':'');
+  const pw=data.weeks.filter(x=>x<w).at(-1);
+  $('#prevHead').textContent=pw?wkShort(pw):'Предишна';
+}
+function whoHtml(p,w){
+  if(isPend(p.id,w)) return sync==='error'||sync==='auth'?'<span class="failed">не е записано още</span>':'<span class="saving">записва…</span>';
+  const lg=p.log?.[w];
+  if(lg) return `<b>${esc(lg.by)}</b> · ${fmtDT(lg.at)}`;
+  return lv(p,w)!==null?'<span class="d-0">по-рано</span>':'<span class="d-0">—</span>';
+}
+function rowHtml(p,i){
+  const w=selWeek, pv=prevLevel(p,w), v=lv(p,w);
+  return `<div class="erow ${v!==null?'done':''} ${isPend(p.id,w)?'pend':''}" data-row="${p.id}">
+    <div class="pl">${avatar(p)}<div style="min-width:0"><div class="t">${esc(p.name)}</div><div class="sub">${whoHtml(p,w)}</div></div></div>
+    <div class="prev c">${pv??'—'}</div>
+    <input class="inp" type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-id="${p.id}" data-i="${i}" value="${v??''}" placeholder="—" aria-label="Ниво на ${esc(p.name)}">
+    <div class="dl c">${v!==null&&pv!==null?delta(v-pv):'<span class="d-0">—</span>'}</div>
+    <div class="who">${whoHtml(p,w)}</div></div>`;
+}
+function renderEntry(){
+  if(!data) return;
+  if(!selWeek) selWeek=defaultWeek();
+  renderWeekHead();
+  const A=active(), key=selWeek+'|'+A.map(p=>p.id+p.name).join();
+  if(!A.length){$('#erows').innerHTML='<div class="empty">Няма активни играчи. Добавете ги от раздел „Играчи“ или с „Постави списък“.</div>';entryKey='';return;}
+  if(key!==entryKey){ entryKey=key; $('#erows').innerHTML=A.map(rowHtml).join(''); return; }
+  // само обновяване – без да губим фокуса на полето, в което пишете
+  A.forEach(p=>{const r=$(`#erows [data-row="${p.id}"]`); if(!r) return;
+    const w=selWeek, v=lv(p,w), pv=prevLevel(p,w), inp=r.querySelector('input');
+    r.classList.toggle('done',v!==null); r.classList.toggle('pend',isPend(p.id,w));
+    r.querySelector('.prev').textContent=pv??'—';
+    r.querySelector('.who').innerHTML=r.querySelector('.sub').innerHTML=whoHtml(p,w);
+    if(document.activeElement!==inp){inp.value=v??'';r.querySelector('.dl').innerHTML=v!==null&&pv!==null?delta(v-pv):'<span class="d-0">—</span>';}
+  });
+}
+function commitCell(inp){
+  const p=byId(inp.dataset.id); if(!p) return;
+  const w=selWeek, old=lv(p,w), raw=inp.value.trim();
+  if(raw!==''&&!/^\d{1,4}$/.test(raw)){toast('Нивото трябва да е число.',true);inp.value=old??'';return;}
+  const v=raw===''?null:+raw;
+  if(v===old) return;
+  if(v===null&&!confirm(`Да изтрия ли ниво ${old} на ${p.name} за ${wkLabel(w)}?`)){inp.value=old;return;}
+  const pv=prevLevel(p,w);
+  if(v!==null&&pv!==null&&v<pv) toast(`${p.name}: ${v} е по-малко от предишното ниво (${pv}). Проверете дали няма грешка.`,true);
+  push({t:'lvl',pid:p.id,w,v,base:old});
+}
+$('#erows').addEventListener('input',e=>{const t=e.target;if(!t.dataset.id)return;t.value=t.value.replace(/\D/g,'');
+  const p=byId(t.dataset.id), pv=prevLevel(p,selWeek);
+  t.closest('.erow').querySelector('.dl').innerHTML=t.value!==''&&pv!==null?delta(+t.value-pv):'<span class="d-0">—</span>';});
+$('#erows').addEventListener('focusout',e=>{if(e.target.dataset.id)commitCell(e.target);});
+$('#erows').addEventListener('focusin',e=>{if(e.target.dataset.id)e.target.select();});
+$('#erows').addEventListener('keydown',e=>{
+  if(!e.target.dataset.id) return;
+  if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+    const n=$(`#erows input[data-i="${+e.target.dataset.i+(e.key==='ArrowUp'?-1:1)}"]`);
+    if(n) n.focus(); else e.target.blur();}
+  if(e.key==='Escape'){const p=byId(e.target.dataset.id);e.target.value=lv(p,selWeek)??'';e.target.blur();}
+  if(e.key==='Tab') commitCell(e.target);
+});
+function setWeek(w){selWeek=w;entryKey='';renderEntry();}
+$('#wkPrev').onclick=()=>setWeek(addW(selWeek,-1));
+$('#wkNext').onclick=()=>setWeek(addW(selWeek,1));
+
+/* ----- „Постави списък“ ----- */
+function parseList(txt){
+  return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const m=l.match(/^(.+?)[\s;,:\t–-]+(\d{1,4})$/); if(!m) return {bad:l};
+    const name=m[1].trim(), v=+m[2], p=data.players.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    return {name,v,p};});
+}
+$('#pasteOpen').onclick=()=>{
+  openModal(`<h3>Постави списък · ${esc(wkLabel(selWeek))}</h3>
+    <p class="mnote">По един играч на ред: <b>име</b> и <b>ниво</b>, напр. копирано от чата или таблица. Нивата се записват за избраната седмица.</p>
+    <textarea class="inp" id="pasteTxt" placeholder="DarkHero 361&#10;Мими 251&#10;Zeus_BG 315"></textarea>
+    <div id="pastePv"></div>
+    <div class="acts"><button class="btn btn-g" data-close>Отказ</button><button class="btn btn-p" id="pasteGo" disabled>Запиши</button></div>`);
+  const upd=()=>{const L=parseList($('#pasteTxt').value), ok=L.filter(x=>!x.bad);
+    $('#pastePv').innerHTML=L.length?`<div class="pv">${L.map(x=>x.bad?`<div><span class="n bad">${esc(x.bad)}</span><span class="bad">не е разпознат</span></div>`
+      :`<div><span class="n">${esc(x.p?x.p.name:x.name)}</span>${x.p?(x.p.active?'':'<span class="new">ще бъде върнат</span>'):'<span class="new">нов играч</span>'}<span>${x.p&&lv(x.p,selWeek)!==null&&lv(x.p,selWeek)!==x.v?`<span class="d-0">${lv(x.p,selWeek)} → </span>`:''}<b>${x.v}</b></span></div>`).join('')}</div>`:'';
+    $('#pasteGo').disabled=!ok.length; $('#pasteGo').textContent=ok.length?`Запиши ${ok.length} ${plural(ok.length,'ниво','нива')}`:'Запиши';};
+  $('#pasteTxt').oninput=upd; $('#pasteTxt').focus();
+  $('#pasteGo').onclick=()=>{const ops=[];
+    parseList($('#pasteTxt').value).filter(x=>!x.bad).forEach(x=>{let pid=x.p?.id;
+      if(!pid){pid=uid();ops.push({t:'add',pid,name:x.name});}
+      else if(!x.p.active) ops.push({t:'act',pid,active:true});
+      const old=x.p?lv(x.p,selWeek):null; if(old!==x.v) ops.push({t:'lvl',pid,w:selWeek,v:x.v,base:old});});
+    closeModal(); if(ops.length){push(...ops);toast(`Записвам ${ops.filter(o=>o.t==='lvl').length} нива за ${wkLabel(selWeek)}.`);} else toast('Всички нива вече са същите.');};
+};
+
+/* =====================================================================
+   ИГРАЧИ
+   ===================================================================== */
+function renderPlayers(){
+  if(!data) return;
+  if($('#plist').contains(document.activeElement)) return;
+  const row=p=>{const s=stats(p,'all'), lw=s.series.at(-1);
+    return `<div class="prow ${p.active?'':'gone'}" data-id="${p.id}">${avatar(p)}
+      <input class="nm-inp" value="${esc(p.name)}" maxlength="40" data-ren="${p.id}" aria-label="Име">
+      <span class="meta">${s.cur!==null?`ниво ${s.cur} · ${wkShort(lw.w)}`:'без въведени нива'}</span>
+      <button class="mini ${p.active?'':'ok'}" data-tog="${p.id}">${p.active?'Напуснал':'Върни в клана'}</button>
+      <button class="btn-x" data-del="${p.id}" title="Изтрий завинаги" aria-label="Изтрий">✕</button></div>`;};
+  const A=data.players.filter(p=>p.active).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+  const G=data.players.filter(p=>!p.active).sort((a,b)=>a.name.localeCompare(b.name,'bg'));
+  $('#plist').innerHTML=`<div class="sec-h">В клана · ${A.length}</div>`+(A.map(row).join('')||'<div class="empty">Още няма играчи.</div>')
+    +(G.length?`<div class="sec-h">Напуснали · ${G.length}</div>`+G.map(row).join(''):'');
+}
+$('#plist').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.tog){const p=byId(t.dataset.tog);push({t:'act',pid:p.id,active:!p.active});toast(p.active?`${p.name} е върнат в клана.`:`${p.name} е отбелязан като напуснал. Историята му остава.`);}
+  if(t.dataset.del){const p=byId(t.dataset.del);
+    if(confirm(`Да изтрия ли ${p.name} завинаги, заедно с цялата история?\n\nАко просто е напуснал клана, натиснете „Напуснал“ – така историята остава.`)){cmpSel.delete(p.id);push({t:'del',pid:p.id});}}
+});
+$('#plist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ren)e.target.blur();});
+$('#plist').addEventListener('change',e=>{const t=e.target;if(!t.dataset.ren)return;const p=byId(t.dataset.ren),n=t.value.trim();
+  if(!n||n===p.name){t.value=p.name;return;}
+  if(data.players.some(x=>x!==p&&x.name.toLowerCase()===n.toLowerCase())){toast('Вече има играч с това име.',true);t.value=p.name;return;}
+  push({t:'ren',pid:p.id,name:n});});
+$('#plist').addEventListener('focusout',()=>setTimeout(()=>{if(!$('#plist').contains(document.activeElement))renderPlayers();},0));
+$('#addPlayer').onclick=()=>{const i=$('#newPlayer'),n=i.value.trim();if(!n)return i.focus();
+  if(data.players.some(x=>x.name.toLowerCase()===n.toLowerCase()))return toast('Вече има такъв играч.',true);
+  push({t:'add',pid:uid(),name:n}); i.value=''; i.focus(); toast(`${n} е добавен.`);};
+$('#newPlayer').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addPlayer').click();});
+
+/* =====================================================================
+   СЪВЕТНИЦИ (само суперадмин)
+   ===================================================================== */
+async function loadAdvisors(action,payload){
+  try{renderAdvisors(await call(action||'advisors',payload||{}));}
+  catch(e){$('#alist').innerHTML=`<div class="empty failed">${esc(e.message)}</div>`;if(e instanceof AuthError)needAuth();}
+}
+function renderAdvisors(r){
+  const req=Object.entries(r.requests||{}), adv=Object.entries(r.advisors||{}).sort((a,b)=>a[1].name.localeCompare(b[1].name,'bg'));
+  $('#alist').innerHTML=
+    (req.length?`<div class="sec-h">Чакат одобрение · ${req.length}</div>`+req.map(([em,a])=>`<div class="arow"><div class="grow"><b>${esc(a.name)}</b><div class="em">${esc(em)} · поискал ${fmtDT(a.at)}</div></div>
+      <button class="mini ok" data-ap="${esc(em)}">Одобри</button><button class="mini" data-rj="${esc(em)}">Откажи</button></div>`).join(''):'')
+    +`<div class="sec-h">С достъп · ${adv.length+1}</div>`
+    +`<div class="arow"><div class="grow"><b>${esc(r.superName||me.name)}</b><div class="em">${esc(r.super)}</div></div><span class="role">Суперадмин</span></div>`
+    +adv.map(([em,a])=>`<div class="arow"><div class="grow"><input class="nm-inp" style="padding:4px 8px;margin-left:-9px" value="${esc(a.name)}" data-nm="${esc(em)}" maxlength="30" title="Име, което се показва при „Въведено от“"><div class="em">${esc(em)} · добавен ${fmtDT(a.at)}</div></div>
+      <button class="btn-x" data-rm="${esc(em)}" title="Премахни достъпа">Премахни</button></div>`).join('');
+}
+$('#alist').addEventListener('click',e=>{const d=e.target.dataset;
+  if(d.ap) loadAdvisors('approve',{email:d.ap});
+  if(d.rj) loadAdvisors('reject',{email:d.rj});
+  if(d.rm&&confirm(`Да премахна ли достъпа на ${d.rm}?`)) loadAdvisors('remove',{email:d.rm});
+});
+$('#alist').addEventListener('change',e=>{const d=e.target.dataset;if(d.nm&&e.target.value.trim())loadAdvisors('setName',{email:d.nm,name:e.target.value.trim()});});
+$('#alist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.nm)e.target.blur();});
+$('#advAdd').onclick=()=>{const em=$('#advEmail').value.trim().toLowerCase(), nm=$('#advName').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Въведете валиден имейл.',true);return $('#advEmail').focus();}
+  loadAdvisors('addAdvisor',{email:em,name:nm}); $('#advEmail').value=$('#advName').value=''; toast(`${em} вече може да влиза.`);};
+function download(){
+  const out={guild:data.guild,updated:data.updated||'',updatedBy:data.updatedBy||'',players:data.players};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='data.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+$('#bkDown').onclick=download; $('#dlCopy').onclick=download;
+$('#bkUp').onchange=e=>{const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const r=new FileReader(); r.onload=async()=>{
+    let d; try{d=normalize(JSON.parse(r.result));}catch(err){return toast('Файлът не е валиден JSON.',true);}
+    if(!confirm(`Да заменя ли ВСИЧКИ текущи данни с файла „${f.name}“ (${d.players.length} играчи)?`)) return;
+    try{const res=await call('import',{data:d}); data=normalize(res.data); entryKey=''; refreshViews(); toast('Данните са възстановени от файла.');}
+    catch(err){toast(err.message,true);}
+  }; r.readAsText(f);};
+
+/* =====================================================================
+   НАВИГАЦИЯ
+   ===================================================================== */
+function go(v){
+  const b=$(`#tabs [data-v="${v}"]`); if(!b||b.hidden) v='overview';
+  if(scrollY>380) scrollTo({top:300,behavior:'smooth'});
+  $$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='compare') renderCompare();
+  if(v==='entry'){entryKey='';renderEntry();}
+  if(v==='players') renderPlayers();
+  if(v==='advisors'){$('#alist').innerHTML='<div class="empty">Зарежда…</div>';loadAdvisors();}
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
+$('#periodSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;period=b.dataset.p;$$('#periodSeg button').forEach(x=>x.classList.toggle('on',x===b));renderBoard();};
+$('#cmpMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpMode=b.dataset.m;$$('#cmpMode button').forEach(x=>x.classList.toggle('on',x===b));renderCompare();};
+$('#picker').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;const id=b.dataset.id;cmpSel.has(id)?cmpSel.delete(id):cmpSel.add(id);renderCompare();};
+$('#lb').onclick=e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;if(sortK===k)sortD*=-1;else{sortK=k;sortD=k==='name'?1:-1;}renderBoard();return;}
+  const tr=e.target.closest('tr[data-id]');if(tr)openPlayer(tr.dataset.id);};
+$('#movers').onclick=e=>{const m=e.target.closest('.mover[data-id]');if(m)openPlayer(m.dataset.id);};
+$('#scrim').onclick=closePlayer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePlayer();closeModal();}});
+let tt;function toast(m,warn){const t=$('#toast');t.textContent=m;t.classList.toggle('warn',!!warn);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),warn?6500:3800);}
+
+function renderNote(){
+  $('#srcNote').textContent=(DEMO?'Демо режим · ':'')+(data.updated?`Последна промяна: ${fmtDT(data.updated)}${data.updatedBy?' · '+data.updatedBy:''}`:'Още няма въведени данни.');
+}
+function renderAll(){renderKpis();renderGuildChart();renderMovers();renderBoard();renderNote();}
+function refreshViews(){
+  renderAll();
+  if($('#v-compare').classList.contains('on')) renderCompare();
+  if($('#v-entry').classList.contains('on')) renderEntry();
+  if($('#v-players').classList.contains('on')) renderPlayers();
+}
+
+(async()=>{
+  makeSnow(); renderAcct();
+  try{ data=normalize(DEMO?sample():await fetchData()); }
+  catch(e){ data=normalize({}); toast('Данните не могат да се заредят в момента. Опитайте пак след малко.',true); }
+  if(DEMO) demo.data=clone(data);
+  setupBrand();
+  cmpSel=new Set(active().map(p=>({id:p.id,s:stats(p,'4').speed??-1})).sort((a,b)=>b.s-a.s).slice(0,2).map(x=>x.id));
+  renderAll();
+  if(!DEMO) loadGoogle();
+})();
+</script>
+</body>
+</html>
