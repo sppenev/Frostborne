@@ -975,6 +975,17 @@ function closePlayer(){$('#scrim').classList.remove('on');$('#drawer').classList
    ===================================================================== */
 let me=null;            // {email,name,picture,role:'super'|'advisor'|'none'}
 let idToken=null, tokenExp=0;
+/* Входът оцелява при презареждане: ключът от Google (валиден ~1 час) стои в sessionStorage –
+   изчезва, щом табът се затвори. В localStorage пазим само знак „този браузър е влизал“, за да
+   опитаме автоматичен вход с Google в нов таб. Данните на клана никога не се пазят в браузъра. */
+const SS_TOK='fb_tok', LS_AUTO='fb_auto';
+let silentTry=false;
+const store={
+  save(t){try{sessionStorage.setItem(SS_TOK,t);localStorage.setItem(LS_AUTO,'1');}catch(_){}},
+  clear(all){try{sessionStorage.removeItem(SS_TOK);if(all)localStorage.removeItem(LS_AUTO);}catch(_){}},
+  tok(){try{return sessionStorage.getItem(SS_TOK);}catch(_){return null;}},
+  auto(){try{return localStorage.getItem(LS_AUTO)==='1';}catch(_){return false;}}
+};
 let sync='ok';
 const SYNC_TXT={ok:'Всичко е записано',saving:'Записва…',error:'Няма връзка · опитва пак',auth:'Влез отново, за да запише',demo:'Демо · нищо не се пази'};
 const canEdit=()=>me&&(me.role==='advisor'||me.role==='super');
@@ -1028,12 +1039,31 @@ async function openLogin(){
 }
 function jwtPayload(t){const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));}
 async function onCredential(resp){
+  const silent=silentTry; silentTry=false;
   idToken=resp.credential; tokenExp=jwtPayload(idToken).exp*1000;
   try{
     const r=await call('me');
-    if(r.user.role==='none'){ showNoAccess(r.user); return; }
-    closeModal(); signedIn(r.user);
-  }catch(e){toast('Входът не успя: '+e.message,true);}
+    if(r.user.role==='none'){ store.clear(true); if(!silent) showNoAccess(r.user); else idToken=null; return; }
+    store.save(idToken);
+    closeModal(); signedIn(r.user,silent);
+  }catch(e){ if(!silent) toast('Входът не успя: '+e.message,true); }
+}
+/* при зареждане: вземи входа от този таб, или опитай тих вход с Google */
+async function restoreLogin(){
+  const t=store.tok();
+  if(t){
+    try{
+      const exp=jwtPayload(t).exp*1000;
+      if(Date.now()<exp-60e3){
+        idToken=t; tokenExp=exp;
+        const r=await call('me');
+        if(r.user.role!=='none'){ signedIn(r.user,true); loadGoogle(); return; }
+      }
+    }catch(_){}
+    idToken=null; tokenExp=0; store.clear(false);
+  }
+  const ok=await loadGoogle();
+  if(ok&&store.auto()&&!me){ silentTry=true; google.accounts.id.prompt(n=>{ if(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()) silentTry=false; }); }
 }
 function showNoAccess(u){
   me=null; renderAcct();
@@ -1041,16 +1071,17 @@ function showNoAccess(u){
     <div class="acts"><button class="btn btn-g" data-close>Затвори</button><button class="btn btn-p" id="reqAcc">Поискай достъп</button></div>`);
   $('#reqAcc').onclick=async()=>{try{await call('request');$('#modal').innerHTML=`<button class="btn-x x" data-close>✕</button><h3>Заявката е изпратена</h3><p class="mnote">Когато суперадминът ви одобри, влезте отново.</p>`;}catch(e){toast(e.message,true);}};
 }
-function signedIn(u){
+function signedIn(u,quiet){
   const was=sync; me=u; renderAcct(); updateTabs();
   setSync(DEMO?'demo':(queue.length?'saving':'ok'));
   if(was==='auth'||queue.length) flush();
-  else toast(`Здравейте, ${u.name}! Вече можете да въвеждате.`);
+  else if(!quiet) toast(`Здравейте, ${u.name}! Вече можете да въвеждате.`);
   if(!$('#v-overview').classList.contains('on')) refreshViews();
 }
 function logout(){
   if((queue.length||inflight)&&!confirm('Има незаписани промени. Да изляза ли все пак?'))return;
   if(!DEMO&&window.google) google.accounts.id.disableAutoSelect();
+  store.clear(true);
   me=null; idToken=null; queue=[]; renderAcct(); updateTabs(); toast('Излязохте.');
 }
 
@@ -1393,7 +1424,7 @@ function refreshViews(){
   setupBrand();
   cmpSel=new Set(active().map(p=>({id:p.id,s:stats(p,'4').speed??-1})).sort((a,b)=>b.s-a.s).slice(0,2).map(x=>x.id));
   renderAll();
-  if(!DEMO) loadGoogle();
+  if(!DEMO) restoreLogin();
 })();
 </script>
 </body>
