@@ -799,7 +799,7 @@ function makeSnow(){
     p.img=S[L][Math.random()*S[L].length|0];
     p.x=init?R(-50,W+50):R(-W*.35,W+50);           // вятърът духа надясно – подаваме отляво
     p.y=init?R(-20,H):R(-60,-10);
-    p.vx=0; p.fall=R(45,85)*p.z*(L==='near'?1.4:1);
+    p.vx=0; p.fall=R(75,145)*p.z*(L==='near'?1.4:1);
     p.sw=R(.4,1.4); p.ph=R(0,6.28); p.amp=R(6,22)*p.z;
     p.a=L==='near'?R(.3,.55):L==='far'?R(.55,.9):R(.75,1);
     p.rot=R(0,6.28); p.spin=R(-1.2,1.2); return p;}
