@@ -220,23 +220,37 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .wk-who b{color:var(--text)}
 .wk-who.full{border-color:rgba(95,243,192,.28);background:rgba(95,243,192,.05)}
 .wk-who.full .ok{color:var(--good);font-weight:700}
-.ehead,.erow{display:grid;grid-template-columns:minmax(0,1fr) 90px 128px 84px minmax(170px,.7fr);gap:16px;align-items:center}
+.ehead,.erow{display:grid;grid-template-columns:minmax(150px,1fr) 118px 80px 118px 70px minmax(150px,.7fr) auto;gap:14px;align-items:center}
+.erow .pl{display:flex;align-items:center;gap:10px;min-width:0}
+.erow .pl-n{min-width:0;flex:1}
+.erow .nm-inp{width:100%;padding:6px 8px;margin-left:-8px}
+.erow .ra{display:flex;align-items:center;gap:6px;justify-content:flex-end;opacity:.45;transition:opacity .15s}
+.erow:hover .ra,.erow .ra:focus-within{opacity:1}
+.erow.flash{animation:dupflash 1.6s ease}
+.ehead .ha{width:196px}
+.add-m{margin:14px 0 4px}
+.mnote2{font-size:12px;margin-bottom:6px}
 .ehead{padding:10px 12px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .ehead .c,.erow .c{text-align:center}
 .ehead .r,.erow .r{text-align:right}
 .erow{padding:7px 12px;border-top:1px solid var(--line);transition:background .15s}
 .erow:hover{background:rgba(255,255,255,.025)}
 .erow .prev{font-family:var(--display);font-size:14px;color:var(--muted)}
-.erow input{width:100%;text-align:center;font-family:var(--display);font-weight:700;font-size:15px;padding:9px 10px;-moz-appearance:textfield}
-.erow input::-webkit-outer-spin-button,.erow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.erow.done input{border-color:rgba(95,243,192,.22);background:rgba(95,243,192,.04)}
-.erow.pend input{border-color:rgba(108,200,255,.5)}
+.erow input.lv{width:100%;text-align:center;font-family:var(--display);font-weight:700;font-size:15px;padding:9px 10px;-moz-appearance:textfield}
+.erow input.lv::-webkit-outer-spin-button,.erow input.lv::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.erow.done input.lv{border-color:rgba(95,243,192,.22);background:rgba(95,243,192,.04)}
+.erow.pend input.lv{border-color:rgba(108,200,255,.5)}
 .erow .dl{font-weight:700;font-size:14px}
 .erow .who{font-size:12.5px;color:var(--muted);line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .erow .who b{color:var(--text);font-weight:700}
 .saving{color:var(--accent);font-weight:700}
 .failed{color:var(--bad);font-weight:700}
-.erow .sub{display:none;font-size:11.5px;color:var(--muted);font-weight:500}
+.erow .sub{display:none;font-size:11.5px;color:var(--muted);font-weight:500;padding-left:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1240px){
+  .ehead .w,.erow .who{display:none}
+  .erow .sub{display:block}
+  .ehead,.erow{grid-template-columns:minmax(150px,1fr) 112px 70px 110px 62px auto}
+}
 .erow .pl .av{width:32px;height:32px;border-radius:10px;font-size:12px}
 
 /* ---------- players / advisors ---------- */
@@ -334,11 +348,19 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
   .tabs{order:3;width:100%;justify-content:center}
   .acct{margin-left:auto}
   .hero-art::after{background:linear-gradient(180deg,rgba(4,7,14,.3),rgba(4,7,14,.55) 60%,transparent)}
-  .wk-side{margin-left:0;width:100%;justify-content:space-between}
+  .wk-side{margin-left:0;width:100%;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
 }
 @media (max-width:720px){
   .ehead,.erow{grid-template-columns:minmax(0,1fr) 52px 92px 52px;gap:8px}
-  .ehead .w,.erow .who{display:none}
+  .ehead,.erow{grid-template-columns:minmax(0,1fr) 44px 86px 44px}
+  .ehead>span:first-child,.ehead .w,.erow .who,.ehead .ha{display:none}
+  .erow{grid-template-areas:"pl pl pl pl" "rs prev lv dl" "ra ra ra ra";row-gap:6px;padding:9px 6px}
+  .erow .pl{grid-area:pl}.erow .prev{grid-area:prev}.erow input.lv{grid-area:lv}.erow .dl{grid-area:dl}
+  .erow .role-sel{grid-area:rs;width:100%;padding:5px 6px;font-size:12px}
+  .erow .ra{grid-area:ra;opacity:1}
+  .erow .ra .mini{padding:4px 9px}
+  .prow{flex-wrap:wrap;row-gap:8px}
+  .prow .nm-inp{flex:1 1 140px}
   .erow .sub{display:block}
   .erow .pl{gap:8px}
   .erow .pl .av{display:none}
@@ -474,9 +496,9 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
 .wk-who.full{border-left-color:var(--good);background:linear-gradient(90deg,rgba(95,243,192,.08),transparent)}
 .erow{border-top:1px solid rgba(140,200,255,.07)}
 .erow:hover{background:linear-gradient(90deg,rgba(120,190,255,.07),transparent)}
-.erow input{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-family:var(--display);font-weight:800;font-size:16px;background:rgba(0,8,22,.7);border-color:rgba(140,200,255,.22)}
-.erow input:focus{background:rgba(20,50,100,.5);box-shadow:inset 0 0 0 1px #9fe4ff,inset 0 0 18px rgba(108,200,255,.25)}
-.erow.done input{border-color:rgba(95,243,192,.3);color:#e9fff7}
+.erow input.lv{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);font-family:var(--display);font-weight:800;font-size:16px;background:rgba(0,8,22,.7);border-color:rgba(140,200,255,.22)}
+.erow input.lv:focus{background:rgba(20,50,100,.5);box-shadow:inset 0 0 0 1px #9fe4ff,inset 0 0 18px rgba(108,200,255,.25)}
+.erow.done input.lv{border-color:rgba(95,243,192,.3);color:#e9fff7}
 .erow .prev{font-family:var(--display);font-weight:700}
 
 /* modal, drawer, toast */
@@ -505,8 +527,7 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
     <nav class="tabs" id="tabs">
       <button data-v="overview" class="on">Обзор</button>
       <button data-v="compare">Сравнение</button>
-      <button data-v="entry" data-need="advisor" hidden>Въвеждане</button>
-      <button data-v="players" data-need="advisor" hidden>Играчи</button>
+      <button data-v="entry" data-need="advisor" hidden>Членове</button>
       <button data-v="advisors" data-need="super" hidden>Съветници</button>
     </nav>
     <div class="acct" id="acct"></div>
@@ -578,16 +599,10 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
         </div>
       </div>
       <div class="wk-who" id="wkWho"></div>
-      <div class="ehead"><span>Играч</span><span class="c" id="prevHead">Предишна</span><span class="c">Ниво</span><span class="c">Прираст</span><span class="w">Въведено от</span></div>
+      <div class="ehead"><span>Играч</span><span class="hr">Позиция</span><span class="c" id="prevHead">Предишна</span><span class="c">Ниво</span><span class="c">Прираст</span><span class="w">Въведено от</span><span class="ha"></span></div>
       <div id="erows"></div>
-    </div>
-  </section>
-
-  <!-- PLAYERS -->
-  <section class="view" id="v-players">
-    <div class="panel narrow">
-      <div class="panel-h"><div><h2>Играчи</h2><div class="note">Промените се записват автоматично. Кликнете на име, за да го поправите.</div></div></div>
-      <div class="addbar"><input class="inp" id="newPlayer" placeholder="Име на нов играч" maxlength="40"><button class="btn btn-p" id="addPlayer">Добави</button></div>
+      <div class="addbar add-m"><input class="inp" id="newPlayer" placeholder="Име на нов играч" maxlength="40"><button class="btn btn-p" id="addPlayer">Добави</button></div>
+      <div class="note mnote2">Промените се записват автоматично. Кликнете на име, за да го поправите.</div>
       <div id="plist"></div>
     </div>
   </section>
@@ -1331,12 +1346,15 @@ function whoHtml(p,w){
 }
 function rowHtml(p,i){
   const w=selWeek, pv=prevLevel(p,w), v=lv(p,w);
+  const r=p.role||'member';
   return `<div class="erow ${v!==null?'done':''} ${isPend(p.id,w)?'pend':''}" data-row="${p.id}">
-    <div class="pl">${avatar(p)}<div style="min-width:0"><div class="t">${nm(p)}</div><div class="sub">${whoHtml(p,w)}</div></div></div>
+    <div class="pl">${avatar(p)}<div class="pl-n"><input class="nm-inp ${rcls(p)}" value="${esc(p.name)}" maxlength="40" data-ren="${p.id}" aria-label="Име" title="Кликнете, за да поправите името"><div class="sub">${whoHtml(p,w)}</div></div></div>
+    <select class="role-sel r-${r}" data-role="${p.id}" aria-label="Позиция на ${esc(p.name)}">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${k===r?'selected':''}>${t}</option>`).join('')}</select>
     <div class="prev c">${pv??'—'}</div>
-    <input class="inp" type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-id="${p.id}" data-i="${i}" value="${v??''}" placeholder="—" aria-label="Ниво на ${esc(p.name)}">
+    <input class="inp lv" type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-id="${p.id}" data-i="${i}" value="${v??''}" placeholder="—" aria-label="Ниво на ${esc(p.name)}">
     <div class="dl c">${v!==null&&pv!==null?delta(v-pv):'<span class="d-0">—</span>'}</div>
-    <div class="who">${whoHtml(p,w)}</div></div>`;
+    <div class="who">${whoHtml(p,w)}</div>
+    <div class="ra"><button class="mini" data-out="left" data-pid="${p.id}" title="Напусна по свое желание">Напусна</button><button class="mini kick" data-out="kicked" data-pid="${p.id}" title="Изгонен от клана">Изгонен</button><button class="btn-x" data-del="${p.id}" title="Изтрий завинаги" aria-label="Изтрий ${esc(p.name)}">✕</button></div></div>`;
 }
 /* ниво за подредбата във „Въвеждане“: въведеното за седмицата, иначе последното известно */
 const entryLevel=p=>lv(p,selWeek)??prevLevel(p,selWeek);
@@ -1361,13 +1379,18 @@ function renderEntry(){
   if(!data) return;
   if(!selWeek) selWeek=defaultWeek();
   renderWeekHead();
+  renderGone();
   const A=entryOrder(), key=selWeek+'|'+[...A].sort((a,b)=>a.id<b.id?-1:1).map(p=>p.id+p.name).join();
-  if(!A.length){$('#erows').innerHTML='<div class="empty">Няма активни играчи. Добавете ги от раздел „Играчи“ или с „Постави списък“.</div>';entryKey='';return;}
+  // докато се поправя име или се избира позиция – не пипаме редовете (обновяват се след това)
+  const ae=document.activeElement; if($('#erows').contains(ae)&&ae.matches('[data-ren],select')) return;
+  if(!A.length){$('#erows').innerHTML='<div class="empty">Няма играчи в клана. Добавете ги отдолу или с „Постави списък“.</div>';entryKey='';return;}
   if(key!==entryKey){ entryKey=key; $('#erows').innerHTML=A.map(rowHtml).join(''); return; }
   reorderEntry();
   // само обновяване – без да губим фокуса на полето, в което пишете
   A.forEach(p=>{const r=$(`#erows [data-row="${p.id}"]`); if(!r) return;
-    const w=selWeek, v=lv(p,w), pv=prevLevel(p,w), inp=r.querySelector('input');
+    const w=selWeek, v=lv(p,w), pv=prevLevel(p,w), inp=r.querySelector('input.lv');
+    const rs=r.querySelector('select'), ni=r.querySelector('[data-ren]'), ro=p.role||'member';
+    rs.value=ro; rs.className='role-sel r-'+ro; ni.className='nm-inp '+rcls(p);
     r.classList.toggle('done',v!==null); r.classList.toggle('pend',isPend(p.id,w));
     r.querySelector('.prev').textContent=pv??'—';
     r.querySelector('.who').innerHTML=r.querySelector('.sub').innerHTML=whoHtml(p,w);
@@ -1461,26 +1484,26 @@ $('#pasteOpen').onclick=()=>{
    ===================================================================== */
 function goneSplit(G){const k=G.filter(p=>p.gone==='kicked').length, l=G.length-k;
   return k&&l?` <span class="gs">(${l} ${plural(l,'напуснал','напуснали')}, ${k} ${plural(k,'изгонен','изгонени')})</span>`:'';}
-function renderPlayers(){
+/* „Извън клана“ – под таблицата в „Членове“ */
+function renderGone(){
   if(!data) return;
   // не прерисуваме, докато някой пише име или избира позиция (бутоните не броят)
   const ae=document.activeElement; if($('#plist').contains(ae)&&ae.matches('input,select')) return;
   const row=p=>{const s=stats(p,'all'), lw=s.series.at(-1);
     const r=p.role||'member';
     const fl=flashId===p.id&&Date.now()-flashAt<1500?'flash':'';
-    return `<div class="prow ${p.active?'':'gone'} ${fl}" data-id="${p.id}">${avatar(p)}
+    return `<div class="prow gone ${fl}" data-id="${p.id}">${avatar(p)}
       <input class="nm-inp ${rcls(p)}" value="${esc(p.name)}" maxlength="40" data-ren="${p.id}" aria-label="Име">
       <select class="role-sel r-${r}" data-role="${p.id}" aria-label="Позиция на ${esc(p.name)}">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${k===r?'selected':''}>${t}</option>`).join('')}</select>
       <span class="meta">${s.cur!==null?`ниво ${s.cur} · ${wkShort(lw.w)}`:'без въведени нива'}</span>
-      ${p.active?`<button class="mini" data-out="left" data-pid="${p.id}" title="Напусна по свое желание">Напусна</button><button class="mini kick" data-out="kicked" data-pid="${p.id}" title="Изгонен от клана">Изгонен</button>`
-        :`<span class="gone-sw" role="group" aria-label="Причина"><button class="gone-tag ${p.gone!=='kicked'?'on':''}" data-out="left" data-pid="${p.id}" aria-pressed="${p.gone!=='kicked'}">Напуснал</button><button class="gone-tag kicked ${p.gone==='kicked'?'on':''}" data-out="kicked" data-pid="${p.id}" aria-pressed="${p.gone==='kicked'}">Изгонен</button></span><button class="mini ok" data-back="${p.id}">Върни в клана</button>`}
+      <span class="gone-sw" role="group" aria-label="Причина"><button class="gone-tag ${p.gone!=='kicked'?'on':''}" data-out="left" data-pid="${p.id}" aria-pressed="${p.gone!=='kicked'}">Напуснал</button><button class="gone-tag kicked ${p.gone==='kicked'?'on':''}" data-out="kicked" data-pid="${p.id}" aria-pressed="${p.gone==='kicked'}">Изгонен</button></span><button class="mini ok" data-back="${p.id}">Върни в клана</button>
       <button class="btn-x" data-del="${p.id}" title="Изтрий завинаги" aria-label="Изтрий">✕</button></div>`;};
-  const A=data.players.filter(p=>p.active).sort(byRoleLevel(latestLevel));
   const G=data.players.filter(p=>!p.active).sort(byRoleLevel(latestLevel));
-  $('#plist').innerHTML=`<div class="sec-h">В клана · ${A.length}</div>`+(A.map(row).join('')||'<div class="empty">Още няма играчи.</div>')
-    +(G.length?`<div class="sec-h">Извън клана · ${G.length}${goneSplit(G)}</div>`+G.map(row).join(''):'');
+  $('#plist').innerHTML=G.length?`<div class="sec-h">Извън клана · ${G.length}${goneSplit(G)}</div>`+G.map(row).join(''):'';
 }
-$('#plist').addEventListener('click',e=>{const t=e.target;
+/* едни и същи действия за играчите в клана (#erows) и извън него (#plist) */
+const onMembers=(ev,fn)=>['#erows','#plist'].forEach(s=>$(s).addEventListener(ev,fn));
+onMembers('click',e=>{const t=e.target;
   if(t.dataset.out){const p=byId(t.dataset.pid),k=t.dataset.out==='kicked';
     if(!p.active&&(p.gone==='kicked')===k) return;            // вече е това
     push({t:'act',pid:p.id,active:false,how:t.dataset.out});toast(`${p.name} е отбелязан като ${k?'изгонен':'напуснал'}. Историята му остава.`);}
@@ -1488,25 +1511,29 @@ $('#plist').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.del){const p=byId(t.dataset.del);
     if(confirm(`Да изтрия ли ${p.name} завинаги, заедно с цялата история?\n\nАко просто вече не е в клана, натиснете „Напусна“ или „Изгонен“ – така историята остава.`)){cmpSel.delete(p.id);push({t:'del',pid:p.id});}}
 });
-$('#plist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ren)e.target.blur();});
+onMembers('keydown',e=>{if(!e.target.dataset.ren)return;
+  if(e.key==='Enter')e.target.blur();
+  if(e.key==='Escape'){const p=byId(e.target.dataset.ren);e.target.value=p.name;e.target.blur();}});
 /* съобщение за вече съществуващ играч + подчертаване на реда му */
 function dupWarn(x){
   flashId=x.id; flashAt=Date.now();
   toast(`„${x.name}“ вече е в списъка${x.active?'':' (извън клана – натиснете „Върни в клана“)'}.`,true);
-  const row=$(`#plist .prow[data-id="${x.id}"]`);
+  const row=$(`#erows [data-row="${x.id}"]`)||$(`#plist .prow[data-id="${x.id}"]`);
   if(row){row.scrollIntoView({block:'center',behavior:'smooth'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');}
 }
-$('#plist').addEventListener('change',e=>{const t=e.target;
+onMembers('change',e=>{const t=e.target;
   if(t.dataset.role){const p=byId(t.dataset.role),r=t.value;if(!ROLES[r]||r===p.role)return;
     const old=r==='leader'?data.players.find(x=>x!==p&&x.role==='leader'):null;
-    push({t:'role',pid:p.id,role:r}); t.blur(); renderPlayers();
+    t.blur(); push({t:'role',pid:p.id,role:r});
     toast(`${p.name} вече е ${ROLES[r].toLowerCase()}.`+(old?` ${old.name} става член.`:''));return;}
   if(!t.dataset.ren)return;const p=byId(t.dataset.ren),n=t.value.replace(/\s+/g,' ').trim();
   if(!n||n===p.name){t.value=p.name;return;}
   const dup=data.players.find(x=>x!==p&&nkey(x.name)===nkey(n));
   if(dup){t.value=p.name;dupWarn(dup);return;}
   push({t:'ren',pid:p.id,name:n});});
-$('#plist').addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(!($('#plist').contains(ae)&&ae.matches('input,select')))renderPlayers();},0));
+// след поправка на име / позиция – обновяваме отложеното
+onMembers('focusout',e=>{if(!e.target.matches('[data-ren],select'))return;
+  setTimeout(()=>{const ae=document.activeElement;if(!ae||!ae.matches('[data-ren],select'))renderEntry();},0);});
 $('#addPlayer').onclick=()=>{const i=$('#newPlayer'),n=i.value.replace(/\s+/g,' ').trim();if(!n)return i.focus();
   const dup=findByName(n); if(dup){i.select();return dupWarn(dup);}
   push({t:'add',pid:uid(),name:n}); i.value=''; i.focus(); toast(`${n} е добавен като член.`);};
@@ -1576,7 +1603,6 @@ function go(v){
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(v==='compare') renderCompare();
   if(v==='entry'){entryKey='';renderEntry();}
-  if(v==='players') renderPlayers();
   if(v==='advisors'){$('#alist').innerHTML='<div class="empty">Зарежда…</div>';loadAdvisors();}
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
@@ -1601,7 +1627,6 @@ function refreshViews(){
   renderAll();
   if($('#v-compare').classList.contains('on')) renderCompare();
   if($('#v-entry').classList.contains('on')) renderEntry();
-  if($('#v-players').classList.contains('on')) renderPlayers();
 }
 
 (async()=>{
