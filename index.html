@@ -33,7 +33,7 @@ button{cursor:pointer}
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);background:rgba(4,8,16,.45);border-bottom:1px solid var(--line);transition:background .3s}
 .top.scrolled{background:rgba(4,8,16,.85)}
-.top-in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:20px;padding:12px 24px}
+.top-in{max-width:1680px;margin:auto;display:flex;align-items:center;gap:20px;padding:12px 24px}
 .brand{display:flex;align-items:center;min-width:46px;flex:none}
 .logo{width:46px;height:46px;display:block;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px rgba(108,200,255,.35))}
 .tabs{display:flex;gap:4px;margin:0 auto;padding:4px;background:rgba(4,10,22,.5);border:1px solid var(--line);border-radius:999px}
@@ -76,7 +76,7 @@ button{cursor:pointer}
 .frost canvas{display:block}
 @keyframes fall{to{transform:translate3d(var(--dx),830px,0)}}
 @media (prefers-reduced-motion:reduce){.frost{display:none}}
-.hero{position:relative;max-width:1240px;margin:0 auto;padding:clamp(70px,11vh,120px) 24px 8px}
+.hero{position:relative;max-width:1680px;margin:0 auto;padding:clamp(70px,11vh,120px) 24px 8px}
 .hero-in{display:flex;flex-direction:column;gap:56px}
 .wordmark-slot{display:flex;justify-content:center;min-height:40px}
 .wordmark{display:block;width:min(820px,90vw);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));animation:float 7s ease-in-out infinite}
@@ -88,7 +88,7 @@ button{cursor:pointer}
 .kpi .s{font-size:12px;color:var(--muted)}
 
 /* ---------- layout ---------- */
-main{max-width:1240px;margin:0 auto;padding:28px 24px 80px}
+main{max-width:1680px;margin:0 auto;padding:28px 24px 80px}
 .view{display:none;animation:fade .35s ease}
 .view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
@@ -97,7 +97,7 @@ main{max-width:1240px;margin:0 auto;padding:28px 24px 80px}
 .panel-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .panel-h h2{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em}
 .panel-h .note,.note{color:var(--muted);font-size:13px}
-.narrow{max-width:860px;margin:0 auto}
+.narrow{max-width:1100px;margin:0 auto}
 .chart{position:relative;height:300px;user-select:none;touch-action:pan-y}
 .chart svg{display:block;overflow:visible}
 .chart .ax{fill:#5c6280;font-size:11px;font-family:var(--body);font-weight:600}
@@ -269,7 +269,7 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.warn{border-color:rgba(255,107,136,.45)}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
-.foot{max-width:1240px;margin:0 auto;padding:0 24px 40px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.foot{max-width:1680px;margin:0 auto;padding:0 24px 40px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .linkbtn{background:none;border:0;color:var(--dim);text-decoration:underline;text-underline-offset:3px;padding:0;font-size:13px}
 .linkbtn:hover{color:var(--text)}
 
