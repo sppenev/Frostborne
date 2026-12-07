@@ -658,6 +658,16 @@ const ROLE_ORDER={leader:0,advisor:1,member:2};
 const rcls=p=>'rn r-'+(p.role||'member');
 const nm=p=>`<span class="${rcls(p)}">${esc(p.name)}</span>`;
 const byRoleName=(a,b)=>(ROLE_ORDER[a.role||'member']-ROLE_ORDER[b.role||'member'])||a.name.localeCompare(b.name,'bg');
+/* подредба: позиция → ниво (по-високото отгоре) → без ниво по азбучен ред.
+   lvlOf(p) дава нивото, по което се сравнява. */
+const byRoleLevel=lvlOf=>(a,b)=>{
+  const r=ROLE_ORDER[a.role||'member']-ROLE_ORDER[b.role||'member']; if(r) return r;
+  const x=lvlOf(a), y=lvlOf(b);
+  if(x!==null&&y!==null&&x!==y) return y-x;
+  if((x===null)!==(y===null)) return x===null?1:-1;
+  return a.name.localeCompare(b.name,'bg');
+};
+const latestLevel=p=>{const ws=Object.keys(p.levels).sort();for(let i=ws.length-1;i>=0;i--){const v=lv(p,ws[i]);if(v!==null)return v;}return null;};
 const findByName=n=>data.players.find(x=>nkey(x.name)===nkey(n));
 let flashId=null,flashAt=0;  // ред, който да светне при опит за двойно име
 const color=p=>PALETTE[Math.max(0,data.players.indexOf(p))%PALETTE.length];
@@ -1221,13 +1231,33 @@ function rowHtml(p,i){
     <div class="dl c">${v!==null&&pv!==null?delta(v-pv):'<span class="d-0">—</span>'}</div>
     <div class="who">${whoHtml(p,w)}</div></div>`;
 }
+/* ниво за подредбата във „Въвеждане“: въведеното за седмицата, иначе последното известно */
+const entryLevel=p=>lv(p,selWeek)??prevLevel(p,selWeek);
+const entryOrder=()=>active().sort(byRoleLevel(entryLevel));
+let reordering=false;
+/* премества редовете на новите им места, без да губи полето, в което се пише */
+function reorderEntry(){
+  const box=$('#erows'), want=entryOrder().map(p=>p.id);
+  const now=[...box.children].map(r=>r.dataset.row);
+  if(want.join()===now.join()) return;
+  const f=document.activeElement, keep=f&&box.contains(f)?f:null, sel=keep?[keep.selectionStart,keep.selectionEnd]:null;
+  reordering=true;
+  const first=new Map([...box.children].map(r=>[r.dataset.row,r.getBoundingClientRect().top]));
+  want.forEach(id=>{const r=box.querySelector(`[data-row="${id}"]`); if(r) box.appendChild(r);});
+  // плавно плъзгане до новото място
+  [...box.children].forEach(r=>{const d=first.get(r.dataset.row)-r.getBoundingClientRect().top; if(!d) return;
+    r.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});});
+  if(keep){keep.focus({preventScroll:true}); try{keep.setSelectionRange(...sel);}catch(_){}}
+  reordering=false;
+}
 function renderEntry(){
   if(!data) return;
   if(!selWeek) selWeek=defaultWeek();
   renderWeekHead();
-  const A=active(), key=selWeek+'|'+A.map(p=>p.id+p.name).join();
+  const A=entryOrder(), key=selWeek+'|'+[...A].sort((a,b)=>a.id<b.id?-1:1).map(p=>p.id+p.name).join();
   if(!A.length){$('#erows').innerHTML='<div class="empty">Няма активни играчи. Добавете ги от раздел „Играчи“ или с „Постави списък“.</div>';entryKey='';return;}
   if(key!==entryKey){ entryKey=key; $('#erows').innerHTML=A.map(rowHtml).join(''); return; }
+  reorderEntry();
   // само обновяване – без да губим фокуса на полето, в което пишете
   A.forEach(p=>{const r=$(`#erows [data-row="${p.id}"]`); if(!r) return;
     const w=selWeek, v=lv(p,w), pv=prevLevel(p,w), inp=r.querySelector('input');
@@ -1251,13 +1281,15 @@ function commitCell(inp){
 $('#erows').addEventListener('input',e=>{const t=e.target;if(!t.dataset.id)return;t.value=t.value.replace(/\D/g,'');
   const p=byId(t.dataset.id), pv=prevLevel(p,selWeek);
   t.closest('.erow').querySelector('.dl').innerHTML=t.value!==''&&pv!==null?delta(+t.value-pv):'<span class="d-0">—</span>';});
-$('#erows').addEventListener('focusout',e=>{if(e.target.dataset.id)commitCell(e.target);});
-$('#erows').addEventListener('focusin',e=>{if(e.target.dataset.id)e.target.select();});
+$('#erows').addEventListener('focusout',e=>{if(e.target.dataset.id&&!reordering)commitCell(e.target);});
+$('#erows').addEventListener('focusin',e=>{if(e.target.dataset.id&&!reordering)e.target.select();});
 $('#erows').addEventListener('keydown',e=>{
   if(!e.target.dataset.id) return;
   if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
-    const n=$(`#erows input[data-i="${+e.target.dataset.i+(e.key==='ArrowUp'?-1:1)}"]`);
-    if(n) n.focus(); else e.target.blur();}
+    // следващият играч се взима ПРЕДИ записа, защото редът може да се премести
+    const ins=$$('#erows input[data-id]'), i=ins.indexOf(e.target), n=ins[i+(e.key==='ArrowUp'?-1:1)];
+    commitCell(e.target);
+    if(n){n.focus();n.scrollIntoView({block:'nearest',behavior:'smooth'});} else e.target.blur();}
   if(e.key==='Escape'){const p=byId(e.target.dataset.id);e.target.value=lv(p,selWeek)??'';e.target.blur();}
   if(e.key==='Tab') commitCell(e.target);
 });
@@ -1306,8 +1338,8 @@ function renderPlayers(){
       <span class="meta">${s.cur!==null?`ниво ${s.cur} · ${wkShort(lw.w)}`:'без въведени нива'}</span>
       <button class="mini ${p.active?'':'ok'}" data-tog="${p.id}">${p.active?'Напуснал':'Върни в клана'}</button>
       <button class="btn-x" data-del="${p.id}" title="Изтрий завинаги" aria-label="Изтрий">✕</button></div>`;};
-  const A=data.players.filter(p=>p.active).sort(byRoleName);
-  const G=data.players.filter(p=>!p.active).sort(byRoleName);
+  const A=data.players.filter(p=>p.active).sort(byRoleLevel(latestLevel));
+  const G=data.players.filter(p=>!p.active).sort(byRoleLevel(latestLevel));
   $('#plist').innerHTML=`<div class="sec-h">В клана · ${A.length}</div>`+(A.map(row).join('')||'<div class="empty">Още няма играчи.</div>')
     +(G.length?`<div class="sec-h">Напуснали · ${G.length}</div>`+G.map(row).join(''):'');
 }
