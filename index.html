@@ -189,6 +189,10 @@ textarea.inp{width:100%;resize:vertical;min-height:170px;font-size:14px;line-hei
 .mini{font-size:12px;padding:5px 11px;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font-weight:700}
 .mini:hover{color:var(--text);border-color:var(--line2)}
 .mini.ok{color:var(--good);border-color:rgba(95,243,192,.35)}
+.mini.kick:hover{color:var(--bad);border-color:rgba(255,84,112,.45)}
+.gone-tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:3px 8px;border:1px solid var(--line)}
+.gone-tag.kicked{color:var(--bad);border-color:rgba(255,84,112,.35);background:rgba(255,84,112,.08)}
+.sec-h .gs{font-weight:600;letter-spacing:.04em;text-transform:none;color:var(--dim)}
 
 /* ---------- entry ---------- */
 .wk-nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -665,7 +669,7 @@ function normalize(d){
   d=d||{};
   d.players=(d.players||[]).map(p=>{const levels={},log={};
     Object.entries(p.levels||{}).forEach(([w,v])=>{if(v==null||v==='')return;const k=weekEnd(w);levels[k]=+v;if(p.log&&p.log[w])log[k]=p.log[w];});
-    return {id:String(p.id||uid()),name:String(p.name||'?'),role:ROLES[p.role]?p.role:'member',active:p.active!==false,levels,log};});
+    return {id:String(p.id||uid()),name:String(p.name||'?'),role:ROLES[p.role]?p.role:'member',active:p.active!==false,gone:p.active===false?(p.gone==='kicked'?'kicked':'left'):undefined,levels,log};});
   const ws=new Set(); d.players.forEach(p=>Object.keys(p.levels).forEach(w=>ws.add(w)));
   d.weeks=[...ws].sort();
   d.guild=d.guild||CONFIG.guildName;
@@ -688,7 +692,7 @@ function applyOp(d,o,by,at){
     // играч, който е нечий профил: „Въведено от“ следва новия ник (същото прави и сървърът)
     if(typeof me!=='undefined'&&me&&(me.pid===p.id||(me.taken||[]).includes(p.id)))
       d.players.forEach(x=>Object.values(x.log||{}).forEach(lg=>{if(lg&&lg.by===was)lg.by=o.name;}));}
-  if(o.t==='act') p.active=!!o.active;
+  if(o.t==='act'){p.active=!!o.active; if(p.active) delete p.gone; else p.gone=o.how==='kicked'?'kicked':'left';}
   if(o.t==='del') d.players=d.players.filter(x=>x!==p);
 }
 const byId=id=>data.players.find(p=>p.id===id);
@@ -1450,6 +1454,8 @@ $('#pasteOpen').onclick=()=>{
 /* =====================================================================
    ИГРАЧИ
    ===================================================================== */
+function goneSplit(G){const k=G.filter(p=>p.gone==='kicked').length, l=G.length-k;
+  return k&&l?` <span class="gs">(${l} ${plural(l,'напуснал','напуснали')}, ${k} ${plural(k,'изгонен','изгонени')})</span>`:'';}
 function renderPlayers(){
   if(!data) return;
   if($('#plist').contains(document.activeElement)) return;
@@ -1460,23 +1466,25 @@ function renderPlayers(){
       <input class="nm-inp ${rcls(p)}" value="${esc(p.name)}" maxlength="40" data-ren="${p.id}" aria-label="Име">
       <select class="role-sel r-${r}" data-role="${p.id}" aria-label="Позиция на ${esc(p.name)}">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${k===r?'selected':''}>${t}</option>`).join('')}</select>
       <span class="meta">${s.cur!==null?`ниво ${s.cur} · ${wkShort(lw.w)}`:'без въведени нива'}</span>
-      <button class="mini ${p.active?'':'ok'}" data-tog="${p.id}">${p.active?'Напуснал':'Върни в клана'}</button>
+      ${p.active?`<button class="mini" data-out="left" data-pid="${p.id}" title="Напусна по свое желание">Напусна</button><button class="mini kick" data-out="kicked" data-pid="${p.id}" title="Изгонен от клана">Изгонен</button>`
+        :`<span class="gone-tag ${p.gone==='kicked'?'kicked':''}">${p.gone==='kicked'?'Изгонен':'Напуснал'}</span><button class="mini ok" data-back="${p.id}">Върни в клана</button>`}
       <button class="btn-x" data-del="${p.id}" title="Изтрий завинаги" aria-label="Изтрий">✕</button></div>`;};
   const A=data.players.filter(p=>p.active).sort(byRoleLevel(latestLevel));
   const G=data.players.filter(p=>!p.active).sort(byRoleLevel(latestLevel));
   $('#plist').innerHTML=`<div class="sec-h">В клана · ${A.length}</div>`+(A.map(row).join('')||'<div class="empty">Още няма играчи.</div>')
-    +(G.length?`<div class="sec-h">Напуснали · ${G.length}</div>`+G.map(row).join(''):'');
+    +(G.length?`<div class="sec-h">Извън клана · ${G.length}${goneSplit(G)}</div>`+G.map(row).join(''):'');
 }
 $('#plist').addEventListener('click',e=>{const t=e.target;
-  if(t.dataset.tog){const p=byId(t.dataset.tog);push({t:'act',pid:p.id,active:!p.active});toast(p.active?`${p.name} е върнат в клана.`:`${p.name} е отбелязан като напуснал. Историята му остава.`);}
+  if(t.dataset.out){const p=byId(t.dataset.pid),k=t.dataset.out==='kicked';push({t:'act',pid:p.id,active:false,how:t.dataset.out});toast(`${p.name} е отбелязан като ${k?'изгонен':'напуснал'}. Историята му остава.`);}
+  if(t.dataset.back){const p=byId(t.dataset.back);push({t:'act',pid:p.id,active:true});toast(`${p.name} е върнат в клана.`);}
   if(t.dataset.del){const p=byId(t.dataset.del);
-    if(confirm(`Да изтрия ли ${p.name} завинаги, заедно с цялата история?\n\nАко просто е напуснал клана, натиснете „Напуснал“ – така историята остава.`)){cmpSel.delete(p.id);push({t:'del',pid:p.id});}}
+    if(confirm(`Да изтрия ли ${p.name} завинаги, заедно с цялата история?\n\nАко просто вече не е в клана, натиснете „Напусна“ или „Изгонен“ – така историята остава.`)){cmpSel.delete(p.id);push({t:'del',pid:p.id});}}
 });
 $('#plist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ren)e.target.blur();});
 /* съобщение за вече съществуващ играч + подчертаване на реда му */
 function dupWarn(x){
   flashId=x.id; flashAt=Date.now();
-  toast(`„${x.name}“ вече е в списъка${x.active?'':' (при напусналите – натиснете „Върни в клана“)'}.`,true);
+  toast(`„${x.name}“ вече е в списъка${x.active?'':' (извън клана – натиснете „Върни в клана“)'}.`,true);
   const row=$(`#plist .prow[data-id="${x.id}"]`);
   if(row){row.scrollIntoView({block:'center',behavior:'smooth'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');}
 }
