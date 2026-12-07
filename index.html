@@ -347,13 +347,13 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
 @media (max-width:600px){.logo{height:34px;max-width:170px}}
 
 /* фонова картинка 16:9 – показва се цяла отгоре и преминава в тъмно надолу */
-.hero-art{top:62px;height:max(520px,min(56.25vw,1100px));background-position:center top;background-size:cover;
+.hero-art{top:62px;height:max(400px,min(42vw,820px));background-position:center 30%;background-size:cover;
   -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 82%,transparent 100%);
           mask-image:linear-gradient(180deg,#000 0%,#000 62%,rgba(0,0,0,.6) 82%,transparent 100%)}
 .hero-art::after{background:linear-gradient(180deg,rgba(2,5,12,.55) 0%,transparent 14%,transparent 50%,rgba(2,5,12,.35) 75%)}
-.frost{height:max(560px,min(60vw,1150px))}
+.frost{height:max(430px,min(45vw,870px))}
 /* без отделен надпис: оставяме място героите да се виждат над статистиките */
-.no-title .wordmark-slot{min-height:calc(max(520px,min(56.25vw,1100px)) * .56 - 60px)}
+.no-title .wordmark-slot{min-height:calc(max(400px,min(42vw,820px)) * .56 - 60px)}
 @media (max-width:980px){.hero-art{top:100px}}
 @media (max-width:980px){.hero-art::after{background:linear-gradient(180deg,rgba(2,5,12,.55),transparent 18%,transparent 55%,rgba(2,5,12,.4))}}
 
