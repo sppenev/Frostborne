@@ -147,11 +147,24 @@ main{max-width:1680px;margin:0 auto;padding:28px 24px 80px}
 .tablescroll{overflow-x:auto;margin:0 -6px;padding:0 6px}
 
 /* compare */
-.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.pick{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--muted);font-weight:600;font-size:14px;transition:.15s}
-.pick .av{width:26px;height:26px;border-radius:50%;font-size:11px;opacity:.35;transition:.15s}
-.pick.on{color:var(--text);border-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.cmp-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;margin-bottom:22px;align-items:start}
+.cmp-list{height:380px;display:flex;flex-direction:column;border:1px solid var(--line);background:rgba(0,0,0,.22);min-width:0}
+.cmp-lh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);font-weight:600}
+.cmp-reset{font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;transition:.15s}
+.cmp-reset:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan)}
+.cmp-reset:disabled{opacity:.35;cursor:default}
+.picker{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.pick{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:1px solid transparent;background:transparent;color:var(--muted);font-weight:600;font-size:14px;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.pick:hover{background:rgba(255,255,255,.04)}
+.pick .cb{flex:none;width:16px;height:16px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;line-height:1;color:transparent;transition:.15s}
+.pick .av{width:24px;height:24px;border-radius:50%;font-size:10px;opacity:.4;transition:.15s;flex:none}
+.pick .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick.on{color:var(--text);border-color:color-mix(in srgb,var(--pc) 45%,transparent);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.pick.on .cb{border-color:var(--pc);background:var(--pc);color:#071018}
 .pick.on .av{opacity:1}
+.pick-sep{height:1px;background:var(--line);margin:5px 4px}
+.cmp-wrap>*{min-width:0}
+@media (max-width:760px){.cmp-wrap{grid-template-columns:minmax(0,1fr)}.cmp-list{height:240px}}
 .vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .vs-card{border-radius:16px;padding:18px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 14%,transparent),transparent 60%)}
 .vs-card .n{display:flex;align-items:center;gap:10px;font-weight:700}
@@ -520,8 +533,13 @@ body{background:radial-gradient(1400px 700px at 50% -15%,#0c2147 0%,transparent 
         <div><h2>Сравнение</h2><div class="note">Изберете двама или повече играчи</div></div>
         <div class="seg" id="cmpMode"><button data-m="gain" class="on">Прираст от старта</button><button data-m="level">Ниво</button><button data-m="weekly">По седмици</button></div>
       </div>
-      <div class="picker" id="picker"></div>
-      <div class="chart" id="cmpChart" style="height:380px;margin-bottom:22px"></div>
+      <div class="cmp-wrap">
+        <div class="cmp-list">
+          <div class="cmp-lh"><span id="cmpCount">Играчи</span><button class="cmp-reset" id="cmpReset" type="button">Нулирай</button></div>
+          <div class="picker" id="picker"></div>
+        </div>
+        <div class="chart" id="cmpChart" style="height:380px"></div>
+      </div>
       <div class="vs" id="vs"></div>
     </div>
   </section>
@@ -949,14 +967,21 @@ function renderBoard(){
 
 /* ---------- сравнение ---------- */
 function renderCompare(){
-  $('#picker').innerHTML=active().map(p=>`<button class="pick ${cmpSel.has(p.id)?'on':''}" style="--pc:${color(p)}" data-id="${p.id}">${avatar(p)}${nm(p)}</button>`).join('');
+  const abc=(a,b)=>a.name.localeCompare(b.name,'bg',{sensitivity:'base'});
+  const on=active().filter(p=>cmpSel.has(p.id)).sort(abc), off=active().filter(p=>!cmpSel.has(p.id)).sort(abc);
+  const pk=p=>`<button class="pick ${cmpSel.has(p.id)?'on':''}" type="button" role="checkbox" aria-checked="${cmpSel.has(p.id)}" style="--pc:${color(p)}" data-id="${p.id}"><span class="cb">✓</span>${avatar(p)}${nm(p)}</button>`;
+  const sc=$('#picker').scrollTop;
+  $('#picker').innerHTML=on.map(pk).join('')+(on.length&&off.length?'<div class="pick-sep"></div>':'')+off.map(pk).join('');
+  $('#picker').scrollTop=sc;
+  $('#cmpCount').textContent=on.length?`Избрани: ${on.length} от ${active().length}`:`Играчи (${active().length})`;
+  $('#cmpReset').disabled=!on.length;
   const S=active().filter(p=>cmpSel.has(p.id));
   $('#vs').innerHTML=S.length?S.slice(0,6).map(p=>{const s=stats(p,'all'),s4=stats(p,'4'),st=status(p);
     return `<div class="vs-card" style="--pc:${color(p)}"><div class="n">${avatar(p)}${nm(p)}<span class="badge ${st.c}" style="margin-left:auto">${st.t}</span></div>
       <div class="lv">${s.cur??'—'}</div><div style="color:var(--muted);font-size:13px;margin-bottom:10px">текущо ниво</div>
       <div class="row"><span>Скорост (4 седм.)</span><b>${s4.speed===null?'—':s4.speed.toFixed(1)}</b></div>
       <div class="row"><span>Скорост (всичко)</span><b>${s.speed===null?'—':s.speed.toFixed(1)}</b></div>
-      <div class="row"><span>Най-добра седмица</span><b>${s.best===null?'—':'+'+s.best}</b></div></div>`;}).join(''):'<div class="empty" style="grid-column:1/-1">Изберете играчи отгоре.</div>';
+      <div class="row"><span>Най-добра седмица</span><b>${s.best===null?'—':'+'+s.best}</b></div></div>`;}).join(''):'<div class="empty" style="grid-column:1/-1">Отметнете играчи от списъка.</div>';
   const W=data.weeks;
   const ds=S.map(p=>{let d;
     if(cmpMode==='level') d=W.map(w=>lv(p,w));
@@ -964,7 +989,7 @@ function renderCompare(){
     else {const f=W.map(w=>lv(p,w)).find(v=>v!==null);d=W.map(w=>lv(p,w)===null?null:lv(p,w)-f);}
     return {name:p.name,color:color(p),data:d,fill:cmpMode!=='weekly'&&S.length<=3,fillOp:S.length>1?.14:.3};});
   drawChart($('#cmpChart'),{type:cmpMode==='weekly'?'bar':'line',labels:W.map(wkShort),series:ds,zero:cmpMode==='gain',tipTitle:(l,i)=>wkLabel(W[i]),
-    empty:'Кликнете на имената отгоре, за да ги сравните.',fmt:v=>(cmpMode!=='level'&&v>0?'+':'')+v});
+    empty:'Отметнете играчи от списъка, за да ги сравните.',fmt:v=>(cmpMode!=='level'&&v>0?'+':'')+v});
 }
 
 /* ---------- детайли за играч ---------- */
@@ -1511,6 +1536,7 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);}
 $('#periodSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;period=b.dataset.p;$$('#periodSeg button').forEach(x=>x.classList.toggle('on',x===b));renderBoard();};
 $('#cmpMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpMode=b.dataset.m;$$('#cmpMode button').forEach(x=>x.classList.toggle('on',x===b));renderCompare();};
 $('#picker').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;const id=b.dataset.id;cmpSel.has(id)?cmpSel.delete(id):cmpSel.add(id);renderCompare();};
+$('#cmpReset').onclick=()=>{cmpSel.clear();$('#picker').scrollTop=0;renderCompare();};
 $('#lb').onclick=e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;if(sortK===k)sortD*=-1;else{sortK=k;sortD=k==='name'?1:-1;}renderBoard();return;}
   const tr=e.target.closest('tr[data-id]');if(tr)openPlayer(tr.dataset.id);};
 $('#movers').onclick=e=>{const m=e.target.closest('.mover[data-id]');if(m)openPlayer(m.dataset.id);};
